@@ -1,0 +1,65 @@
+{
+  "sessionKey": "32c39103fbb9ff9d8a1d014b78a031765cb0212b8130f783146b1fa9596b622e",
+  "inspection": {
+    "project": "free-routing-test",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": "3c4597a9391c30d8"
+    },
+    "status": "passed",
+    "violationCount": 0,
+    "pendingCount": 0,
+    "checks": [
+      {
+        "type": "min_trace_width",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 10,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16
+        },
+        "minimumMeasuredMil": 10
+      },
+      {
+        "type": "copper_to_board_edge",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 25,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16,
+          "Pad": 6,
+          "Via": 0,
+          "Pour": 0
+        },
+        "minimumMeasuredMil": 25
+      }
+    ]
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "comparison": {
+    "status": "compared",
+    "before": 2,
+    "after": 0,
+    "changes": [
+      {
+        "type": "copper_to_board_edge",
+        "primitiveType": "Line",
+        "primitiveId": "bc82c1d0ed1309fa",
+        "state": "absent",
+        "beforeMil": 13,
+        "afterMil": null
+      },
+      {
+        "type": "min_trace_width",
+        "primitiveType": "Line",
+        "primitiveId": "bc82c1d0ed1309fa",
+        "state": "absent",
+        "beforeMil": 6,
+        "afterMil": null
+      }
+    ]
+  }
+}

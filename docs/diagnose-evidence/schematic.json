@@ -1,0 +1,13 @@
+{
+  "sessionKey": "32c39103fbb9ff9d8a1d014b78a031765cb0212b8130f783146b1fa9596b622e",
+  "inspection": {
+    "status": "pending",
+    "reason": "请激活目标 PCB 图页，等待加载完成后重试。"
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "comparison": {
+    "status": "skipped",
+    "reason": "存在待复检项，不能确认违规是否消除。"
+  }
+}

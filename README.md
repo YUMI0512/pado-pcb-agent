@@ -10,9 +10,10 @@ Pado 是基于嘉立创 EDA 的 PCB 智能审查与教学 Agent，参加 **AI Ag
 | --- | --- |
 | 看自己的板子有哪些器件和网络 | [读取工程概览](#overview)，查看位号、铜层线段和板框路径 |
 | 检查打样前的线宽和铜到板边间距 | [自定义 CLI 检查](#inspect)，指定阈值，按坐标修改后复检 |
+| 看懂多个问题的联系 | [AI 工程诊断](#diagnose)，查看优先图元的修改建议，保存报告并复检 |
 | 学习布局布线 | [打开网页练习](outputs/pcb-layout-level2-web/README.md)，在指示灯板上练习接口朝向和布线，按需查看 AI 助教的「看哪里、为什么、怎么改」 |
 
-**Pado** 取意于焊盘（Pad），也代表 *PCB Analysis, Diagnosis & Optimization*。当前版本 V0.2.2 的 AI 提示用于教学练习，自由检查返回工程证据，修改由用户在 EDA 中完成。
+**Pado** 取意于焊盘（Pad），也代表 *PCB Analysis, Diagnosis & Optimization*。V0.2.3 支持自由工程 AI 诊断和教学提示，用户在 EDA 内完成修改。
 
 评审入口见[目标验收表](docs/目标验收表.md)、[八个可运行测试案例](docs/测试案例.md)和[本机接口探测](docs/api-probe.md)。
 
@@ -70,12 +71,39 @@ python -B -X utf8 ./outputs/inspect-pcb.py --session $sid --width-mil 10 --edge-
 | 移除副本板框，将线宽要求改为 12 mil | [线宽违规、间距待复检](docs/inspect-evidence/partial.json) |
 | 切到原理图 | [待复检](docs/inspect-evidence/schematic.json)，提示激活 PCB |
 
+<a id="diagnose"></a>
+
+## AI 工程诊断与同条件复检（V0.2.3）
+
+在仓库根目录的 PowerShell 中，先按[工程概览](#overview)取得当前会话 `$sid`，保持目标 PCB 激活。使用已登录的 Codex CLI。下例把包含图元信息的报告保存在本地忽略目录，每次新建文件，不会覆盖已有报告。
+
+```powershell
+New-Item -ItemType Directory -Force ./work | Out-Null
+$baseline = "./work/pado-$(Get-Date -Format yyyyMMdd-HHmmss).json"
+python -B -X utf8 ./outputs/diagnose-pcb.py --session $sid --width-mil 10 --edge-mil 25 --save $baseline
+```
+
+在 EDA 中修改并保存后，保持同一会话和图页，在同一个 PowerShell 窗口运行下方命令。可追加 `--json` 查看完整证据、建议来源和逐条对比。
+
+```powershell
+python -B -X utf8 ./outputs/diagnose-pcb.py --session $sid --width-mil 10 --edge-mil 25 --previous $baseline
+```
+
+每次先重新运行 `inspect-pcb.py`。程序按图元类型和 ID 合并证据，按关联违规数降序排列，列出全部问题。每次最多调用一次模型，给首个图元提供建议。诊断提示只包含该图元的类型、检查类型、测量值和阈值等必要信息。没有已知违规时不调用模型。模型不可用或建议未通过校验时，显示「本次提示由模板兜底」。仅需本地检查可直接使用 `inspect-pcb.py`。
+
+对比要求同会话、工程名、PCB 名和 UUID、检查项、阈值及容差，且两次检查均完整。变更要求、切页或待复检会跳过对比。记录按规则和图元标识区分新增、仍存在、未再检出。删除重画可能更换 ID，未再检出不证明原图元仍存在。AI 建议需要结合相邻走线、网络连通性与 DRC 再核对。
+
+### 诊断实测
+
+`python -B -X utf8 tests/diagnose_live.py` 在未登记的临时副本上调用真实模型（本轮使用 Codex CLI 0.177.4，指定 `gpt-6.2-sol`）。[修正前](docs/diagnose-evidence/before.json)同一段线宽 6 mil、铜边距 13 mil，模型建议先向内移线再加宽。[替换走线并保存后](docs/diagnose-evidence/after.json)两项最小值为 10、25 mil，违规记录从 2 降到 0。[放宽阈值](docs/diagnose-evidence/relaxed.json)和[切到原理图](docs/diagnose-evidence/schematic.json)均跳过前后比较。[故意指定不存在的模型程序](docs/diagnose-evidence/fallback.json)验证模板兜底。另可运行 `python -B tests/test_diagnosis.py` 离线核对分组、对比和异常建议处理。
+
 ## 项目结构
 
 | 路径 | 内容 |
 | --- | --- |
 | `outputs/pcb-overview.js` | 无需关卡配置的当前 PCB 只读概览 |
 | `outputs/inspect-pcb.py` | 对当前 PCB 按指定阈值运行只读 DFM 检查 |
+| `outputs/diagnose-pcb.py` | 调用自由检查和助教，合并同图元证据并比较本地报告 |
 | `outputs/grade-level2.js`、`outputs/level2-tutor.py`、`outputs/read-j1.js` | CLI 评分、助教和 J1 角度单读入口 |
 | `outputs/pcb-layout-level2-web/` | 本地演示页及其评分、助教入口 |
 | `outputs/layout-level2-{correct,j1-reversed,missing-led-a}/` | 第 2 关三份原板 |

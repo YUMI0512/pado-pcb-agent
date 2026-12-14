@@ -1,0 +1,46 @@
+{
+  "sessionKey": "32c39103fbb9ff9d8a1d014b78a031765cb0212b8130f783146b1fa9596b622e",
+  "inspection": {
+    "project": "free-routing-test",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": "3c4597a9391c30d8"
+    },
+    "status": "passed",
+    "violationCount": 0,
+    "pendingCount": 0,
+    "checks": [
+      {
+        "type": "min_trace_width",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 6,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16
+        },
+        "minimumMeasuredMil": 6
+      },
+      {
+        "type": "copper_to_board_edge",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 13,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16,
+          "Pad": 6,
+          "Via": 0,
+          "Pour": 0
+        },
+        "minimumMeasuredMil": 13
+      }
+    ]
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "comparison": {
+    "status": "skipped",
+    "reason": "检查项目、阈值或容差不同。"
+  }
+}
