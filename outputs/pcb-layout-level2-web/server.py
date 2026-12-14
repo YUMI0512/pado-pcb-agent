@@ -26,6 +26,7 @@ EXERCISES = {
     'led': ('layout-level2-missing-led-a', 'LED_A 布线练习'),
 }
 STATIC_FILES = {
+    '/pado.svg': ('pado.svg', 'image/svg+xml'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
 }

@@ -1,10 +1,22 @@
 #嘉立创EDA AI生态热身赛
 
-# 嘉立创 EDA 工程约束检查 Agent
+# <img src="outputs/pcb-layout-level2-web/static/pado.svg" alt="" width="44" align="absmiddle"> Pado · PCB 智能设计助手
 
-面向嘉立创 EDA 专业版 `.eprj3` 的自定义工程约束检查与可解释诊断 Agent，参加 **AI Agent 赛道**。评分器从 EDA 会话读取板框、器件锚点、角度、飞线和 DRC 结果，按 JSON 配置判定规则。助教根据实际证据给出「看哪里、为什么、怎么改」三层提示。第 2 关用一块 LED 指示灯板演示约束检查、修正和复检。
+**让每个人都能画好 PCB。**
+
+Pado 是基于嘉立创 EDA 的 PCB 智能审查与教学 Agent，参加 **AI Agent 赛道**。它从专业版当前打开的 `.eprj3` 工程读取图元，用规则检查设计约束，保留可核对的位置和测量证据。
+
+| 我想做什么 | 从哪里开始 |
+| --- | --- |
+| 看自己的板子有哪些器件和网络 | [读取工程概览](#overview)，查看位号、铜层线段和板框路径 |
+| 检查打样前的线宽和铜到板边间距 | [自定义 CLI 检查](#inspect)，指定阈值，按坐标修改后复检 |
+| 学习布局布线 | [打开网页练习](outputs/pcb-layout-level2-web/README.md)，在指示灯板上练习接口朝向和布线，按需查看 AI 助教的「看哪里、为什么、怎么改」 |
+
+**Pado** 取意于焊盘（Pad），也代表 *PCB Analysis, Diagnosis & Optimization*。当前版本 V0.2.2 的 AI 提示用于教学练习，自由检查返回工程证据，修改由用户在 EDA 中完成。
 
 评审入口见[目标验收表](docs/目标验收表.md)、[八个可运行测试案例](docs/测试案例.md)和[本机接口探测](docs/api-probe.md)。
+
+<a id="overview"></a>
 
 ## 读取自己的 PCB（V0.2.1）
 
@@ -22,6 +34,8 @@ $sid = Read-Host '输入目标窗口的 sessionId'
 脚本只读当前图页，不切页、不保存、不评分。原理图或读取不完整时查看 `status=pending` 的原因，切回目标 PCB 后重试。读取成功不代表通过 DRC 或可制造性检查。
 
 本机回归可运行 `python -B -X utf8 tests/overview_live.py`。先按下文安装评分配置，以便同时核对旧模板校验。测试修改第 2 关正确板的临时副本，保存并重开后检查 CN7、3 条网络、16 段铜层直线（7–18 mil）及画布原点 (75, 95)，再切到原理图检查是否保持原页。原始返回保存在 `work/overview-live/`。
+
+<a id="inspect"></a>
 
 ## 自定义检查自己的 PCB（V0.2.2）
 

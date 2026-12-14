@@ -19,10 +19,9 @@ button:disabled { cursor: default; }
 .topbar { background: var(--paper); border-bottom: 1px solid var(--line); }
 .topbar-inner { width: min(1160px, calc(100% - 64px)); margin: 0 auto; min-height: 65px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .wordmark { display: flex; align-items: center; gap: 12px; font-size: 1rem; font-weight: 750; }
-.chip { width: 25px; height: 25px; display: inline-block; border: 2px solid #3b9876; border-radius: 5px; position: relative; background: #143f32; box-shadow: inset 0 0 0 4px #eef8f1; }
-.chip::before, .chip::after { content: ""; position: absolute; left: -5px; right: -5px; height: 2px; background: #317557; z-index: 0; }
-.chip::before { top: 5px; }
-.chip::after { bottom: 5px; }
+.wordmark strong { color: #103b31; font: 750 1.625rem/1 "Segoe UI", system-ui, sans-serif; letter-spacing: -.045em; }
+.wordmark span { padding-left: 15px; border-left: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+@media (max-width: 480px) { .wordmark span { display: none; } }
 .connection { color: #53645e; font-size: .875rem; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
 .connection span { width: 8px; height: 8px; border-radius: 50%; background: #9aaba3; }
 .connection[data-active="true"] span { background: #238159; }
@@ -98,7 +97,6 @@ h2 { margin: 0; line-height: 1.3; font-size: 1.3rem; letter-spacing: -.025em; }
   .wordmark { font-size: .9375rem; gap: 9px; }
   .connection { font-size: .8125rem; }
   .lesson { grid-template-columns: 1fr; padding: 24px 20px 18px; gap: 17px; }
-  .lesson h1 br { display: none; }
   .lesson h1 { font-size: clamp(1.95rem, 8vw, 2.7rem); }
   .intro { margin-top: 13px; }
   .controls { padding: 12px; margin: 13px 0; }

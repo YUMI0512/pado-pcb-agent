@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
+  <rect width="64" height="64" rx="16" fill="#103b31"/>
+  <path d="M17 49V15h22a12 12 0 0 1 0 24H28l-11 10" stroke="#8bf2bb" fill="none" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M17 37l10-10h10" stroke="#8bf2bb" fill="none" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="38" cy="27" r="6" fill="#ffcd7d"/>
+  <circle cx="38" cy="27" r="2.5" fill="#103b31"/>
+  <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
+  <circle cx="17" cy="49" r="2" fill="#103b31"/>
+</svg>
