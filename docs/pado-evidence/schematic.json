@@ -1,0 +1,42 @@
+{
+  "sessionKey": "438c36a925da84684b84fc8642e68214f1a60c95f0b0abc4a00f5cd0c89a827c",
+  "inspection": {
+    "status": "pending",
+    "reason": "请激活目标 PCB 图页，等待加载完成后重试。"
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "comparison": {
+    "status": "skipped",
+    "reason": "存在待复检项，不能确认违规是否消除。"
+  },
+  "plan": {
+    "request": "帮我检查一下这块板子，所有走线至少 8 mil，铜到板边至少留 20 mil。",
+    "model": "gpt-6.2-sol",
+    "modelUsage": {
+      "input_tokens": 14736,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 53,
+      "reasoning_output_tokens": 0
+    },
+    "proposal": {
+      "status": "ready",
+      "min_trace_width": "所有走线至少 8 mil",
+      "copper_to_board_edge": "铜到板边至少留 20 mil"
+    },
+    "rules": [
+      {
+        "type": "min_trace_width",
+        "source": "所有走线至少 8 mil",
+        "thresholdMil": 8.0
+      },
+      {
+        "type": "copper_to_board_edge",
+        "source": "铜到板边至少留 20 mil",
+        "thresholdMil": 20.0
+      }
+    ]
+  },
+  "reusedPlan": true
+}

@@ -8,14 +8,52 @@ Pado 是基于嘉立创 EDA 的 PCB 智能审查与教学 Agent，参加 **AI Ag
 
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
+| 用一句话说明检查要求 | [自然语言检查](#pado)，让 Pado 选择规则，按同一方案复检 |
 | 看自己的板子有哪些器件和网络 | [读取工程概览](#overview)，查看位号、铜层线段和板框路径 |
 | 检查打样前的线宽和铜到板边间距 | [自定义 CLI 检查](#inspect)，指定阈值，按坐标修改后复检 |
 | 看懂多个问题的联系 | [AI 工程诊断](#diagnose)，查看优先图元的修改建议，保存报告并复检 |
 | 学习布局布线 | [打开网页练习](outputs/pcb-layout-level2-web/README.md)，在指示灯板上练习接口朝向和布线，按需查看 AI 助教的「看哪里、为什么、怎么改」 |
 
-**Pado** 取意于焊盘（Pad），也代表 *PCB Analysis, Diagnosis & Optimization*。V0.2.3 支持自由工程 AI 诊断和教学提示，用户在 EDA 内完成修改。
+**Pado** 取意于焊盘（Pad），也代表 *PCB Analysis, Diagnosis & Optimization*。V0.3 支持自然语言检查、自由工程 AI 诊断和教学提示，用户在 EDA 内完成修改。
 
 评审入口见[目标验收表](docs/目标验收表.md)、[八个可运行测试案例](docs/测试案例.md)和[本机接口探测](docs/api-probe.md)。
+
+<a id="pado"></a>
+
+## 用一句话检查当前 PCB（V0.3）
+
+准备 Python 3.11、嘉立创 EDA 专业版和已登录的 Codex CLI。在 EDA 打开自己的工程并激活 PCB 图页，按[工程概览](#overview)取得窗口的 `$sid`。以下命令在仓库根目录的 PowerShell 运行，阈值仅为示例。
+
+```powershell
+New-Item -ItemType Directory -Force ./work | Out-Null
+$report = "./work/plan-$(Get-Date -Format yyyyMMdd-HHmmss).json"
+python -B -X utf8 ./outputs/pado.py --session $sid --save $report "帮我检查一下这块板子，所有走线至少 8 mil，铜到板边至少留 20 mil。"
+```
+
+核对终端中的检查项目和阈值，按证据在 EDA 修改并保存。保持同一窗口和图页，在原 PowerShell 中执行复检。
+
+```powershell
+python -B -X utf8 ./outputs/pado.py --session $sid --recheck $report
+```
+
+复检重新校验报告里的方案，跳过模型规划，重新读取工程。若仍有问题，诊断会再次请求 AI 建议。遇到图页、会话或检查范围变化，按[诊断规则](#diagnose)跳过不可比的前后对照。要换阈值，请输入新要求并另存报告。可追加 `--json` 查看原文片段、换算结果、完整测量证据及模型用量。复检报告的 `reusedPlan=true` 表示沿用首次规划记录。
+
+**输入范围**　支持全板直线最小线宽、铜到板边最小间距，可以只选一项。每项使用独立的阿拉伯数字和单位（mil、密耳、mm、毫米），1 mil 等于 0.0254 mm。模型负责选择规则并摘录原文，程序负责校验、单位换算和调用现有只读检查器。模型不能提供执行命令。检查范围与几何限制见[自定义检查](#inspect)。
+
+**输入与隐私**　规划会把本次需求文本发给 Codex CLI，请勿输入密钥或敏感设计信息。报告保存在本地，包含原文、图元和测量信息。纯本地测量可用 `inspect-pcb.py`。遇到歧义或不支持的请求时，终端会说明原因并退出，请重新输入完整要求。程序无法保证理解所有自然语言表达，重要阈值请核对打印的方案。
+
+### V0.3 实测
+
+| 输入或操作 | 结果 |
+| --- | --- |
+| 上方双规则命令 | [检查结果](docs/pado-evidence/before.json)显示同一段线宽 6 mil、铜到板边 13 mil，两项违规合并解释 |
+| 只看走线宽度，不能低于 0.1524 毫米 | [仅执行线宽检查](docs/pado-evidence/single.json)，6 mil 恰好达到下限 |
+| 同一会话替换违规走线并保存，再用原方案复检 | [违规记录从 2 降至 0](docs/pado-evidence/after.json)，线宽和间距最小值为 10、25 mil |
+| 切到原理图后复检 | [待复检并跳过对比](docs/pado-evidence/schematic.json) |
+| 帮我检查走线至少 8，铜到板边至少 20 mil | [请补充单位](docs/pado-evidence/clarify.json)，未调用 EDA |
+| 检查一下差分阻抗是否满足 90 欧姆，并检查线宽至少 8 mil | [超出支持范围](docs/pado-evidence/unsupported.json)，未只执行其中一部分 |
+
+运行 `python -B tests/test_pado.py` 进行离线参数校验。运行 `python -B -X utf8 tests/pado_live.py` 在临时工程副本上复跑前四项，使用 Codex CLI 和 EDA。后两项为独立规划实测。本轮使用 Codex CLI 0.177.4，指定模型 `gpt-6.2-sol`。
 
 <a id="overview"></a>
 
@@ -104,6 +142,7 @@ python -B -X utf8 ./outputs/diagnose-pcb.py --session $sid --width-mil 10 --edge
 | `outputs/pcb-overview.js` | 无需关卡配置的当前 PCB 只读概览 |
 | `outputs/inspect-pcb.py` | 对当前 PCB 按指定阈值运行只读 DFM 检查 |
 | `outputs/diagnose-pcb.py` | 调用自由检查和助教，合并同图元证据并比较本地报告 |
+| `outputs/pado.py` | 自然语言规划、原文校验、单位换算与复检入口 |
 | `outputs/grade-level2.js`、`outputs/level2-tutor.py`、`outputs/read-j1.js` | CLI 评分、助教和 J1 角度单读入口 |
 | `outputs/pcb-layout-level2-web/` | 本地演示页及其评分、助教入口 |
 | `outputs/layout-level2-{correct,j1-reversed,missing-led-a}/` | 第 2 关三份原板 |

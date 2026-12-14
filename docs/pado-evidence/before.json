@@ -1,0 +1,194 @@
+{
+  "sessionKey": "438c36a925da84684b84fc8642e68214f1a60c95f0b0abc4a00f5cd0c89a827c",
+  "inspection": {
+    "project": "free-routing-test",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": "3c4597a9391c30d8"
+    },
+    "status": "violated",
+    "violationCount": 2,
+    "pendingCount": 0,
+    "checks": [
+      {
+        "type": "min_trace_width",
+        "status": "violated",
+        "violations": [
+          {
+            "primitiveType": "Line",
+            "primitiveId": "dcb226b5f80e2a41",
+            "layer": 2,
+            "net": "",
+            "measuredMil": 6,
+            "thresholdMil": 8,
+            "position": {
+              "dataMil": {
+                "x": 320,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 245,
+                "y": -79
+              }
+            },
+            "start": {
+              "dataMil": {
+                "x": 320,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 245,
+                "y": -79
+              }
+            },
+            "end": {
+              "dataMil": {
+                "x": 420,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 345,
+                "y": -79
+              }
+            }
+          }
+        ],
+        "thresholdMil": 8,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16
+        },
+        "minimumMeasuredMil": 6
+      },
+      {
+        "type": "copper_to_board_edge",
+        "status": "violated",
+        "violations": [
+          {
+            "primitiveType": "Line",
+            "primitiveId": "dcb226b5f80e2a41",
+            "layer": 2,
+            "net": "",
+            "measuredMil": 13,
+            "thresholdMil": 20,
+            "position": {
+              "dataMil": {
+                "x": 320,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 245,
+                "y": -79
+              }
+            },
+            "start": {
+              "dataMil": {
+                "x": 320,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 245,
+                "y": -79
+              }
+            },
+            "end": {
+              "dataMil": {
+                "x": 420,
+                "y": 16
+              },
+              "canvasMil": {
+                "x": 345,
+                "y": -79
+              }
+            },
+            "nearestEdge": {
+              "start": {
+                "x": 1400,
+                "y": 0
+              },
+              "end": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        ],
+        "thresholdMil": 20,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16,
+          "Pad": 6,
+          "Via": 0,
+          "Pour": 0
+        },
+        "minimumMeasuredMil": 13
+      }
+    ]
+  },
+  "groups": [
+    {
+      "primitiveType": "Line",
+      "primitiveId": "dcb226b5f80e2a41",
+      "layer": 2,
+      "position": {
+        "x": 245,
+        "y": -79
+      },
+      "issues": [
+        {
+          "type": "min_trace_width",
+          "measuredMil": 6,
+          "thresholdMil": 8
+        },
+        {
+          "type": "copper_to_board_edge",
+          "measuredMil": 13,
+          "thresholdMil": 20
+        }
+      ],
+      "advice": {
+        "provider": "Codex CLI",
+        "model": "gpt-6.2-sol",
+        "modelUsage": {
+          "input_tokens": 14927,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 144,
+          "reasoning_output_tokens": 0
+        },
+        "why": "同一段走线的线宽和铜边到板边的间距都低于用户设定的阈值。中心线位置不变时，加宽会让铜边更靠近板边，进一步缩小间距。",
+        "how": "先把这段走线向板内移动，为加宽留出空间，再调整线宽。保存后，按用户设定的阈值复检线宽和铜边到板边的间距。"
+      }
+    }
+  ],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "plan": {
+    "request": "帮我检查一下这块板子，所有走线至少 8 mil，铜到板边至少留 20 mil。",
+    "model": "gpt-6.2-sol",
+    "modelUsage": {
+      "input_tokens": 14736,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 53,
+      "reasoning_output_tokens": 0
+    },
+    "proposal": {
+      "status": "ready",
+      "min_trace_width": "所有走线至少 8 mil",
+      "copper_to_board_edge": "铜到板边至少留 20 mil"
+    },
+    "rules": [
+      {
+        "type": "min_trace_width",
+        "source": "所有走线至少 8 mil",
+        "thresholdMil": 8.0
+      },
+      {
+        "type": "copper_to_board_edge",
+        "source": "铜到板边至少留 20 mil",
+        "thresholdMil": 20.0
+      }
+    ]
+  },
+  "reusedPlan": false
+}

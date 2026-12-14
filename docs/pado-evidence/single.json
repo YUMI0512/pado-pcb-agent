@@ -1,0 +1,52 @@
+{
+  "sessionKey": "438c36a925da84684b84fc8642e68214f1a60c95f0b0abc4a00f5cd0c89a827c",
+  "inspection": {
+    "project": "free-routing-test",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": "3c4597a9391c30d8"
+    },
+    "status": "passed",
+    "violationCount": 0,
+    "pendingCount": 0,
+    "checks": [
+      {
+        "type": "min_trace_width",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 6,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16
+        },
+        "minimumMeasuredMil": 6
+      }
+    ]
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "plan": {
+    "request": "只看走线宽度，不能低于 0.1524 毫米",
+    "model": "gpt-6.2-sol",
+    "modelUsage": {
+      "input_tokens": 14728,
+      "cached_input_tokens": 13440,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 52,
+      "reasoning_output_tokens": 0
+    },
+    "proposal": {
+      "status": "ready",
+      "min_trace_width": "走线宽度，不能低于 0.1524 毫米",
+      "copper_to_board_edge": ""
+    },
+    "rules": [
+      {
+        "type": "min_trace_width",
+        "source": "走线宽度，不能低于 0.1524 毫米",
+        "thresholdMil": 6.0
+      }
+    ]
+  },
+  "reusedPlan": false
+}

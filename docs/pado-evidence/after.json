@@ -1,0 +1,94 @@
+{
+  "sessionKey": "438c36a925da84684b84fc8642e68214f1a60c95f0b0abc4a00f5cd0c89a827c",
+  "inspection": {
+    "project": "free-routing-test",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": "3c4597a9391c30d8"
+    },
+    "status": "passed",
+    "violationCount": 0,
+    "pendingCount": 0,
+    "checks": [
+      {
+        "type": "min_trace_width",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 8,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16
+        },
+        "minimumMeasuredMil": 10
+      },
+      {
+        "type": "copper_to_board_edge",
+        "status": "passed",
+        "violations": [],
+        "thresholdMil": 20,
+        "toleranceMil": 0.01,
+        "inspected": {
+          "Line": 16,
+          "Pad": 6,
+          "Via": 0,
+          "Pour": 0
+        },
+        "minimumMeasuredMil": 25
+      }
+    ]
+  },
+  "groups": [],
+  "scope": "仅覆盖所选规则支持的图元，不代表完整 DRC 或打样审核通过。",
+  "comparison": {
+    "status": "compared",
+    "before": 2,
+    "after": 0,
+    "changes": [
+      {
+        "type": "copper_to_board_edge",
+        "primitiveType": "Line",
+        "primitiveId": "dcb226b5f80e2a41",
+        "state": "absent",
+        "beforeMil": 13,
+        "afterMil": null
+      },
+      {
+        "type": "min_trace_width",
+        "primitiveType": "Line",
+        "primitiveId": "dcb226b5f80e2a41",
+        "state": "absent",
+        "beforeMil": 6,
+        "afterMil": null
+      }
+    ]
+  },
+  "plan": {
+    "request": "帮我检查一下这块板子，所有走线至少 8 mil，铜到板边至少留 20 mil。",
+    "model": "gpt-6.2-sol",
+    "modelUsage": {
+      "input_tokens": 14736,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 53,
+      "reasoning_output_tokens": 0
+    },
+    "proposal": {
+      "status": "ready",
+      "min_trace_width": "所有走线至少 8 mil",
+      "copper_to_board_edge": "铜到板边至少留 20 mil"
+    },
+    "rules": [
+      {
+        "type": "min_trace_width",
+        "source": "所有走线至少 8 mil",
+        "thresholdMil": 8.0
+      },
+      {
+        "type": "copper_to_board_edge",
+        "source": "铜到板边至少留 20 mil",
+        "thresholdMil": 20.0
+      }
+    ]
+  },
+  "reusedPlan": true
+}
