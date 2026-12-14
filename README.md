@@ -6,10 +6,28 @@
 
 评审入口见[目标验收表](docs/目标验收表.md)、[八个可运行测试案例](docs/测试案例.md)和[本机接口探测](docs/api-probe.md)。
 
+## 读取自己的 PCB（V0.2.1）
+
+在嘉立创 EDA 专业版打开本地 `.eprj3`，激活要读取的 PCB 图页，等图页加载完成。工程无需在 levels 中登记。以下命令在仓库根目录的 PowerShell 中执行，安装位置按本机调整。
+
+```powershell
+$eda = 'D:\lceda-pro\lceda-pro.exe'
+(& $eda session list | ConvertFrom-Json).value | Where-Object status -eq 'alive' | Format-Table sessionId,title,path
+$sid = Read-Host '输入目标窗口的 sessionId'
+& $eda invoke --session $sid --code-file (Resolve-Path ./outputs/pcb-overview.js).Path --timeout 45000
+```
+
+查看返回的 `value`。当 `status=read` 时，核对工程名和图页名，再查看器件位号及锚点、网络名、铜层直线段数量及线宽范围、板框层折线路径。坐标以 mil 表示，画布坐标等于数据坐标减去 `canvasOrigin`。铜层直线统计包含无网络的线段，不含弧线。空的 `outlinePaths` 只表示没有读到第 11 层折线路径，不能据此断言没有板框。
+
+脚本只读当前图页，不切页、不保存、不评分。原理图或读取不完整时查看 `status=pending` 的原因，切回目标 PCB 后重试。读取成功不代表通过 DRC 或可制造性检查。
+
+本机回归可运行 `python -B -X utf8 tests/overview_live.py`。先按下文安装评分配置，以便同时核对旧模板校验。测试修改第 2 关正确板的临时副本，保存并重开后检查 CN7、3 条网络、16 段铜层直线（7–18 mil）及画布原点 (75, 95)，再切到原理图检查是否保持原页。原始返回保存在 `work/overview-live/`。
+
 ## 项目结构
 
 | 路径 | 内容 |
 | --- | --- |
+| `outputs/pcb-overview.js` | 无需关卡配置的当前 PCB 只读概览 |
 | `outputs/grade-level2.js`、`outputs/level2-tutor.py`、`outputs/read-j1.js` | CLI 评分、助教和 J1 角度单读入口 |
 | `outputs/pcb-layout-level2-web/` | 本地演示页及其评分、助教入口 |
 | `outputs/layout-level2-{correct,j1-reversed,missing-led-a}/` | 第 2 关三份原板 |
