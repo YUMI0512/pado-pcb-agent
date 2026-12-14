@@ -343,6 +343,83 @@ const checkers = {
     copper_to_board_edge: dfmCheck,
 };
 
+async function inspectPcb({widthMil, edgeMil}) {
+    const pending = reason => ({status: 'pending', reason});
+    const requested = [
+        ['min_trace_width', widthMil, ['Line']],
+        ['copper_to_board_edge', edgeMil, ['Line', 'Pad', 'Via', 'Pour']],
+    ].filter(([, value]) => value !== undefined);
+    if (!requested.length || requested.some(([, value]) => !Number.isFinite(value) || value < 0.01)) {
+        return pending('至少指定一项阈值，单位 mil，最小 0.01。');
+    }
+    const copperLayers = Array.from({length: 47}, (_, i) => i).filter(isCopperLayer);
+    const detail = error => error?.message || String(error);
+    try {
+        const project = await eda.dmt_Project.getCurrentProjectInfo();
+        const active = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+        const pcb = project?.data?.find(item => item.pcb?.uuid && item.pcb.uuid === active?.uuid)?.pcb;
+        if (!pcb || !project.uuid || active.parentProjectUuid !== project.uuid || !active.tabId ||
+            !(await eda.dmt_EditorControl.waitForDocumentReady(active.tabId))) {
+            return pending('请激活目标 PCB 图页，等待加载完成后重试。');
+        }
+        const arcs = await eda.pcb_PrimitiveArc.getAll();
+        const hasCopper = items => items.some(item => isCopperLayer(item.getState_Layer()));
+        if (hasCopper(arcs)) return pending('存在铜层圆弧，暂不支持弧形走线。');
+        const checks = [];
+        for (const [type, thresholdMil, primitiveTypes] of requested) {
+            const parameters = {thresholdMil, toleranceMil: 0.01, copperLayers, primitiveTypes, allowEdgeContact: false};
+            const context = {padReferences: new Map()};
+            try {
+                if (type === 'copper_to_board_edge') {
+                    const paths = await eda.pcb_PrimitivePolyline.getAll();
+                    const outlines = paths.filter(item => item.getState_Layer() === 11);
+                    const onOutline = item => item.getState_Layer() === 11;
+                    if (outlines.length !== 1 || arcs.some(onOutline) ||
+                        (await eda.pcb_PrimitiveLine.getAll()).some(onOutline)) {
+                        throw new Error('板边检查需要单一闭合凸直线板框。');
+                    }
+                    if (hasCopper(paths) || hasCopper(await eda.pcb_PrimitiveFill.getAll())) {
+                        throw new Error('板边检查尚不支持铜层折线或独立填充。');
+                    }
+                    context.outlineSource = outlines[0].getState_Polygon().getSource();
+                    for (const component of await eda.pcb_PrimitiveComponent.getAll()) {
+                        const ref = component.getState_Designator();
+                        if (!ref) continue;
+                        const pins = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(component.getState_PrimitiveId());
+                        for (const pin of pins) {
+                            context.padReferences.set(pin.getState_PrimitiveId(), ref + '.' + pin.getState_PadNumber());
+                        }
+                    }
+                }
+                const result = await dfmCheck({id: type, type, parameters}, context);
+                if (result.pending) throw new Error(result.values.detail);
+                if (result.minimumMeasuredMil === null) throw new Error('没有可测量的目标图元。');
+                const {passed, ...evidence} = result;
+                checks.push({type, status: passed ? 'passed' : 'violated', ...evidence});
+            } catch (error) {
+                checks.push({type, thresholdMil, ...pending(detail(error))});
+            }
+        }
+        const current = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+        if (current?.tabId !== active.tabId || current.parentProjectUuid !== project.uuid) {
+            return pending('读取期间切换了工程或图页，请重试。');
+        }
+        const violationCount = checks.reduce((sum, check) => sum + (check.violations?.length ?? 0), 0);
+        const pendingCount = checks.filter(check => check.status === 'pending').length;
+        return {project: project.friendlyName || project.name, pcb: {name: pcb.name, uuid: pcb.uuid},
+            status: pendingCount ? 'pending' : violationCount ? 'violated' : 'passed',
+            violationCount, pendingCount, checks};
+    } catch (error) {
+        return pending(detail(error));
+    }
+}
+
+// Only explicit free inspection bypasses the lesson template and scoring.
+if (typeof __CLI__ !== 'undefined' && __CLI__.args?.mode === 'inspect') {
+    return inspectPcb(__CLI__.args);
+}
+
+
 let project = await eda.dmt_Project.getCurrentProjectInfo();
 for (let attempt = 0; !project?.data?.some(item => item.pcb?.uuid) && attempt < 30; attempt++) {
     await new Promise((resolve, reject) => {

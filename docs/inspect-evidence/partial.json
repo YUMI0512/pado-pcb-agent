@@ -1,0 +1,68 @@
+{
+  "project": "free-routing-test",
+  "pcb": {
+    "name": "PCB1",
+    "uuid": "3c4597a9391c30d8"
+  },
+  "status": "pending",
+  "violationCount": 1,
+  "pendingCount": 1,
+  "checks": [
+    {
+      "type": "min_trace_width",
+      "status": "violated",
+      "violations": [
+        {
+          "primitiveType": "Line",
+          "primitiveId": "a37ff8d0ee60d742",
+          "layer": 2,
+          "net": "",
+          "measuredMil": 10,
+          "thresholdMil": 12,
+          "position": {
+            "dataMil": {
+              "x": 320,
+              "y": 30
+            },
+            "canvasMil": {
+              "x": 245,
+              "y": -65
+            }
+          },
+          "start": {
+            "dataMil": {
+              "x": 320,
+              "y": 30
+            },
+            "canvasMil": {
+              "x": 245,
+              "y": -65
+            }
+          },
+          "end": {
+            "dataMil": {
+              "x": 420,
+              "y": 30
+            },
+            "canvasMil": {
+              "x": 345,
+              "y": -65
+            }
+          }
+        }
+      ],
+      "thresholdMil": 12,
+      "toleranceMil": 0.01,
+      "inspected": {
+        "Line": 16
+      },
+      "minimumMeasuredMil": 10
+    },
+    {
+      "type": "copper_to_board_edge",
+      "thresholdMil": 25,
+      "status": "pending",
+      "reason": "板边检查需要单一闭合凸直线板框。"
+    }
+  ]
+}

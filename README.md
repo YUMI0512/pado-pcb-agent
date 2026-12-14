@@ -23,11 +23,45 @@ $sid = Read-Host '输入目标窗口的 sessionId'
 
 本机回归可运行 `python -B -X utf8 tests/overview_live.py`。先按下文安装评分配置，以便同时核对旧模板校验。测试修改第 2 关正确板的临时副本，保存并重开后检查 CN7、3 条网络、16 段铜层直线（7–18 mil）及画布原点 (75, 95)，再切到原理图检查是否保持原页。原始返回保存在 `work/overview-live/`。
 
+## 自定义检查自己的 PCB（V0.2.2）
+
+在嘉立创 EDA 中激活目标 PCB，按上节取得 `$sid`。在仓库根目录运行以下命令。只需 Python、EDA 及同目录下的两个 CLI 文件，无需登记工程、安装关卡或连接模型。示例阈值仅用于演示，请按自己的工艺要求设置。
+
+```powershell
+python -B -X utf8 ./outputs/inspect-pcb.py --session $sid --width-mil 10 --edge-mil 25
+```
+
+可以省略其中一个阈值。两项都以 mil 为单位，参数最小值为 0.01。判定沿用 0.01 mil 容差，相等通过，铜与板边相切或越界仍算违规。EDA 路径不同时追加 `--eda $eda`。在 EDA 中修改并保存后，保持该 PCB 激活，再执行原命令即可重新读取。
+
+| 输出 | 解释 |
+| --- | --- |
+| `passed` | 本次所选检查在支持范围内均通过。 |
+| `violated` | 在 `checks[].violations` 查看图元 ID、层、网络、实测值和阈值。直线含两端坐标，板边违规另有最近板边的两个端点（数据坐标，mil）。 |
+| `pending` | 查看顶层或单项的 `reason`。任一项无法完成时总体待复检，其他已完成项的违规仍保留。 |
+
+`violationCount` 统计违规记录，同一段线违反两项要求会有两条证据。脚本不评分、不修改 PCB，调用方应读取 JSON 的 `status`。CLI 通过显式 `mode=inspect` 复用现有 DFM 检查器，正常评分仍执行原模板校验。
+
+线宽按铜层直线段检查，包含无网络线段。板边检查适用于单一闭合凸直线板框，覆盖直线、普通矩形或椭圆焊盘、圆形过孔和可读取实际线性填充的铺铜。铜层圆弧会使检查待复检。内槽、复杂焊盘、网格铺铜等不在保证范围内。大型工程可能触发 EDA 超时。此结果不能替代完整 DRC 和生产审核。
+
+### 本机复测
+
+运行 `python -B -X utf8 tests/inspect_live.py`。脚本在第 2 关正确板的临时副本上创建未登记工程 `free-routing-test`，仅编辑副本。测试结果保存在 `work/inspect-live/`，已归档的样例见下表。
+
+| 操作 | 实测结果 |
+| --- | --- |
+| 底层新增一段 6 mil 直线，中心距板框 16 mil | [两项违规](docs/inspect-evidence/before.json)，实测线宽 6、铜边距 13，要求分别为 10、25 mil |
+| 同板仅改要求为 6 和 13 mil | [边界值通过](docs/inspect-evidence/relaxed.json) |
+| 分别单查，阈值均设为 14 mil | [线宽](docs/inspect-evidence/width.json)和[板边](docs/inspect-evidence/edge.json)各返回一项违规 |
+| 同会话替换走线并保存，恢复原阈值 | [复检通过](docs/inspect-evidence/after.json)，最小实测值 10、25 mil |
+| 移除副本板框，将线宽要求改为 12 mil | [线宽违规、间距待复检](docs/inspect-evidence/partial.json) |
+| 切到原理图 | [待复检](docs/inspect-evidence/schematic.json)，提示激活 PCB |
+
 ## 项目结构
 
 | 路径 | 内容 |
 | --- | --- |
 | `outputs/pcb-overview.js` | 无需关卡配置的当前 PCB 只读概览 |
+| `outputs/inspect-pcb.py` | 对当前 PCB 按指定阈值运行只读 DFM 检查 |
 | `outputs/grade-level2.js`、`outputs/level2-tutor.py`、`outputs/read-j1.js` | CLI 评分、助教和 J1 角度单读入口 |
 | `outputs/pcb-layout-level2-web/` | 本地演示页及其评分、助教入口 |
 | `outputs/layout-level2-{correct,j1-reversed,missing-led-a}/` | 第 2 关三份原板 |

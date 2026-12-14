@@ -1,0 +1,62 @@
+{
+  "project": "free-routing-test",
+  "pcb": {
+    "name": "PCB1",
+    "uuid": "3c4597a9391c30d8"
+  },
+  "status": "violated",
+  "violationCount": 1,
+  "pendingCount": 0,
+  "checks": [
+    {
+      "type": "min_trace_width",
+      "status": "violated",
+      "violations": [
+        {
+          "primitiveType": "Line",
+          "primitiveId": "bf696c2d24580222",
+          "layer": 2,
+          "net": "",
+          "measuredMil": 6,
+          "thresholdMil": 14,
+          "position": {
+            "dataMil": {
+              "x": 320,
+              "y": 16
+            },
+            "canvasMil": {
+              "x": 245,
+              "y": -79
+            }
+          },
+          "start": {
+            "dataMil": {
+              "x": 320,
+              "y": 16
+            },
+            "canvasMil": {
+              "x": 245,
+              "y": -79
+            }
+          },
+          "end": {
+            "dataMil": {
+              "x": 420,
+              "y": 16
+            },
+            "canvasMil": {
+              "x": 345,
+              "y": -79
+            }
+          }
+        }
+      ],
+      "thresholdMil": 14,
+      "toleranceMil": 0.01,
+      "inspected": {
+        "Line": 16
+      },
+      "minimumMeasuredMil": 6
+    }
+  ]
+}

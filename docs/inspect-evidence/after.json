@@ -1,0 +1,37 @@
+{
+  "project": "free-routing-test",
+  "pcb": {
+    "name": "PCB1",
+    "uuid": "3c4597a9391c30d8"
+  },
+  "status": "passed",
+  "violationCount": 0,
+  "pendingCount": 0,
+  "checks": [
+    {
+      "type": "min_trace_width",
+      "status": "passed",
+      "violations": [],
+      "thresholdMil": 10,
+      "toleranceMil": 0.01,
+      "inspected": {
+        "Line": 16
+      },
+      "minimumMeasuredMil": 10
+    },
+    {
+      "type": "copper_to_board_edge",
+      "status": "passed",
+      "violations": [],
+      "thresholdMil": 25,
+      "toleranceMil": 0.01,
+      "inspected": {
+        "Line": 16,
+        "Pad": 6,
+        "Via": 0,
+        "Pour": 0
+      },
+      "minimumMeasuredMil": 25
+    }
+  ]
+}
