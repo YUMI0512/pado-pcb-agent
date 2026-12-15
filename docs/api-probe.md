@@ -53,3 +53,32 @@
 一条中心线位于 `Y=30`、宽度为 10 mil 的走线，其铜边离 `Y=0` 板框恰为 25 mil。一条 `Y=5`、宽度为 10 mil 的走线与板框相切，本机 DRC 报 `Safe Spacing`，原始 `minDistance: 0`，原生 `clearance: 1.18…` mil。DFM 验证配置单独采用 10/25 mil 阈值和 0.01 mil 浮点容差。实测值等于阈值时通过，差值超过容差才算低于阈值。铜边接触或越出板框始终违规。
 
 CLI 文档原始输出已存档。见[命令行文档](https://prodocs.lceda.cn/cn/api/guide/cli.html)与[区域 API](https://prodocs.lceda.cn/en/api/reference/pro-api.pcb_document.getprimitivesinregion.html)。
+
+<a id="extension-probe"></a>
+
+## V0.3.1 · 扩展窗口、本机连接与画布定位
+
+2026-12-15 在 Windows 嘉立创 EDA 专业版 4.1.128.eafc08c8 半离线模式探测。使用 `dfm-demo-width` 临时副本。以下按运行环境分开记录，避免把 CLI 授权范围套用到已安装插件。
+
+### 扩展包实测（人工界面观察）
+
+1. 参照[官方扩展安装说明](https://prodocs.easyeda.com/cn/api/guide/how-to-install.html)和[官方 SDK](https://github.com/easyeda/easyeda-api-sdk)，在「高级 → 扩展管理器 → 导入」加载 [Pado Probe 0.3.1 实测包](extension-evidence/imported.eext)，看到导入成功。此包 SHA-256 为 `4C6E74C1EC3F61403AAACE87E481D7CE9F19279147297E9B9AA11800F7078D79`。
+2. 打开 PCB1，选择「高级 → Pado → 扩展能力探测」。菜单注册函数调用 `eda.sys_IFrame.openIFrame('/iframe/index.html', ...)`。打开带标题、最小化和关闭控件的浮窗。窗口内调用当前工程、图页、器件和直线接口，显示 dfm-demo-width、PCB1、3 个器件、16 段直线。没有保存或修改工程。
+3. 运行 `python -B outputs/extension-probe/health.py`，点击「测试本机连接」。窗口显示外部交互权限未启用，服务未收到 GET，等待超时后退出。未开启权限，未验证授权后的访问。该脚本只在 127.0.0.1:18765 上等待一次请求，最多等 100 秒，唯一有效路径 /health，只返回固定字符串。不能用它执行命令或读取工程。
+4. 已安装的是实测包。深色主题下文字偏暗，[当前构建包](../outputs/pado-probe.eext)仅为 HTML 增加浅色背景，已解包逐文件核对差异，未重复安装。运行 `python -B outputs/extension-probe/build.py` 可重建。
+
+本机 `doc api` 的 SYS_PanelControl 暴露内置面板开关和锁定控制，ESYS_RightPanelTab 列出 16 个固定选项。调用 openRightPanel('pcb-attr') 未抛错，无返回值。未找到公开的自定义右侧标签注册入口，不能据此承诺固定侧栏。独立 CLI 脚本打开同路径返回“扩展 IFrame 内引用的文件不存在”，扩展包内同路径可用。
+
+### CLI 与可见画布
+
+运行 `python -B -X utf8 tests/extension_live.py`。测试只操作临时副本，自动打开、关闭后台窗口。在随机回环端口启动固定响应服务，CLI 内 `sys_ClientUrl.request` 成功返回 HTTP 200 与 pado-probe-ok。[探测原始返回](extension-evidence/probe.json)含接口错误和成功值。[前](extension-evidence/before.json)与[后](extension-evidence/after.json)的 value 全字段相同。单独运行 CLI 成功不证明扩展已获外部交互授权。
+
+| 步骤 | 可见窗口实测 |
+| --- | --- |
+| 获取目标 | [10 mil 下限检查](extension-evidence/visible-before.json)找到一条 6 mil 顶层直线，ID 为 b8c770d024ff8864 |
+| 选择 | pcb_SelectControl.doSelectPrimitives 后读回选中列表，只有目标 ID |
+| 缩放 | [zoomToSelectedPrimitives](extension-evidence/visible-marker.json) 返回数据坐标范围 x≈430.45–762.95、y≈94.12–279.28，完整包含线段两端 (470,190) 和 (730,190) |
+| 标记 | dmt_EditorControl.generateIndicatorMarkers 在数据中点 (600,190) mil 绘制半径 35 mil 的圆，目视确认圆心位于高亮线段中点。原点偏移为 (200,150)，此处不能再次减偏移，画布读数 (400,40) 用于展示 |
+| 清理 | [removeIndicatorMarkers 与 clearSelected](extension-evidence/visible-clear.json) 均返回 true，选中列表为空，恢复全图。[复查](extension-evidence/visible-after.json)结果不变 |
+
+**下一步决策**　优先采用 PCB 菜单和扩展浮窗，工程读取和定位留在 EDA 内。外部交互权限关闭时保留本地检查入口。连接 Python Agent 之前需独立验证授权后的扩展请求、会话绑定和请求鉴权。这里的通配 CORS 仅用于无数据探针。正式服务不能直接复用。定位目前只实测了单条直线，清除全部标记和选择可能影响用户已有状态，正式接入前需处理选择恢复和过期证据。

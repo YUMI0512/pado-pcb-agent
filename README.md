@@ -18,6 +18,10 @@ Pado 是基于嘉立创 EDA 的 PCB 智能审查与教学 Agent，参加 **AI Ag
 
 评审入口见[目标验收表](docs/目标验收表.md)、[八个可运行测试案例](docs/测试案例.md)和[本机接口探测](docs/api-probe.md)。
 
+### V0.3.1 扩展能力探测
+
+[Pado Probe 探测包](outputs/pado-probe.eext)可在嘉立创 EDA 专业版导入，通过「高级 → Pado → 扩展能力探测」查看当前 PCB 概览。当前是验证用浮窗，AI 诊断仍使用下方 CLI。已验证选中、缩放及标记走线。本机未启用外部交互权限，扩展请求被拒绝，完整记录见[扩展探测](docs/api-probe.md#extension-probe)。
+
 <a id="pado"></a>
 
 ## 用一句话检查当前 PCB（V0.3）

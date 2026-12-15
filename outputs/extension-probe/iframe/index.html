@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Pado · 扩展能力探测</title>
+<style>
+html {background:#f3f8f5}
+body {font:14px/1.55 "Microsoft YaHei",sans-serif;color:#153d30;margin:18px}
+h2 {margin:0;font-size:21px} p {white-space:pre-wrap;margin:10px 0}
+button {cursor:pointer;border:0;background:#145b45;color:white;border-radius:6px;padding:8px 12px}
+</style>
+<h2>Pado · PCB 接口探测</h2>
+<p id="state">等待读取当前图页</p>
+<button id="read">读取当前 PCB</button>
+<button id="ping">测试本机连接</button>
+<p id="link">仅请求 127.0.0.1:18765/health，不发送工程。</p>
+<script>
+const state = document.getElementById('state');
+async function readBoard() {
+    try {
+        const project = await eda.dmt_Project.getCurrentProjectInfo();
+        const tab = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+        const pcb = project?.data?.find(item => item.pcb?.uuid && item.pcb.uuid === tab?.uuid)?.pcb;
+        if (!pcb) { state.textContent = '请激活 PCB 图页后重新读取。'; return; }
+        const parts = await eda.pcb_PrimitiveComponent.getAll();
+        const lines = await eda.pcb_PrimitiveLine.getAll();
+        state.textContent = project.friendlyName + ' · ' + pcb.name + '\n器件 ' + parts.length + ' 个 · 直线 ' + lines.length + ' 段';
+    } catch(e) { state.textContent = String(e); }
+}
+document.getElementById('read').onclick = readBoard;
+document.getElementById('ping').onclick = async () => {
+    const link = document.getElementById('link');
+    try {
+        const response = await eda.sys_ClientUrl.request('http://127.0.0.1:18765/health', 'GET');
+        link.textContent = response.status === 200 && await response.text() === 'pado-probe-ok'
+            ? '已连接本机探测服务 · HTTP 200' : '响应与探测服务不符';
+    } catch(e) { link.textContent = String(e); }
+};
+readBoard();
+</script>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "pado-probe",
+  "uuid": "36e7d45efe344fcd841ce1b1b74b6e9c",
+  "displayName": "Pado Probe",
+  "description": "验证 PCB 读取与扩展窗口",
+  "version": "0.3.1",
+  "publisher": "YUMI0512",
+  "engines": {
+    "eda": "^4.1.0"
+  },
+  "categories": "Other",
+  "keywords": [
+    "PCB"
+  ],
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "home": [
+      {
+        "id": "pado_home",
+        "title": "Pado",
+        "menuItems": [
+          {
+            "id": "probe_home",
+            "title": "扩展能力探测",
+            "registerFn": "probe"
+          }
+        ]
+      }
+    ],
+    "pcb": [
+      {
+        "id": "pado_pcb",
+        "title": "Pado",
+        "menuItems": [
+          {
+            "id": "probe_pcb",
+            "title": "扩展能力探测",
+            "registerFn": "probe"
+          }
+        ]
+      }
+    ]
+  }
+}
