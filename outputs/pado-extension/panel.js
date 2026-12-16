@@ -9,14 +9,20 @@ function connection(text,error=false) {
 }
 const wait = () => new Promise(resolve=>setTimeout(resolve,1000));
 let ai=false, last=null, busy=false;
+let active=null, ownedId=null;
+const cards=new Map(), chats=new Map();
 function add(parent,tag,text) {
     const node=document.createElement(tag);
     node.textContent=text;
     parent.appendChild(node);
     return node;
 }
-function reset() {
-    last=null;
+function reset(repeat=false) {
+    if(!repeat) ownedId=null;
+    active=null;
+    cards.clear();
+    chats.clear();
+    if(!repeat) last=null;
     el('again').disabled=true;
     el('result').after(el('tip'));
     el('result').replaceChildren();
@@ -49,11 +55,30 @@ async function guard(task) {
     el('notice').removeAttribute('style');
     try { await task(); } catch(e) {
         if(!last) statusText('');
+        else if(!cards.size) statusText('待复检 · 请返回原图页重试','pending');
         el('notice').textContent=e.message||String(e);
     }
     finally {busy=false;controls(false);el('again').disabled=!last;}
 }
-function show(snapshot,previous) {
+function focusGroup(group,scroll=false) {
+    if(active) cards.get(active).classList.remove('current');
+    active=group;
+    const card=cards.get(group);
+    card.classList.add('current');
+    if(ai) {
+        card.after(el('tip'));
+        renderChat(group);
+    }
+    if(scroll) card.scrollIntoView({block:'start'});
+}
+async function jump(group) {
+    const result=await locate(last,group,ownedId);
+    ownedId=result.ownedId;
+    el('notice').style.color='#09694f';
+    el('notice').textContent='已选中并缩放至 '+group.item.primitiveId+'，可最小化窗口查看。';
+    focusGroup(group,true);
+}
+function show(snapshot,previous,preferred) {
     const {report,groups}=snapshot;
     const summary=report.status==='pending'?'待复检':report.status==='passed'?'所选检查通过':'发现违规';
     const comparison=previous && previous.report.status!=='pending' && report.status!=='pending'
@@ -67,26 +92,39 @@ function show(snapshot,previous) {
         add(line,'span',labels[row.type]+' ≥ '+Number(row.thresholdMil.toPrecision(8))+' mil');
         add(line,'span',row.reason || (row.status==='passed'?'通过':'违规')+' · 最小 '+row.minimumMeasuredMil+' mil');
     }
+    const lines=groups.filter(g=>g.item.primitiveType==='Line');
+    let lineIndex=0;
     for(const [index,group] of groups.entries()) {
         const card=add(result,'article','');
+        cards.set(group,card);
         const {primitiveType,primitiveId,position,layer}=group.item;
         const {x,y}=position.canvasMil;
-        if(primitiveType==='Line') add(card,'button','定位').onclick=()=>guard(async()=>{
-            await locate(snapshot,group);
-            el('notice').style.color='#09694f';
-            el('notice').textContent='已选中并缩放至 '+primitiveId+'，可最小化窗口查看。';
-        });
         const name=({Line:'走线',Pad:'焊盘',Via:'过孔',Pour:'铺铜'})[primitiveType]||primitiveType;
         add(card,'strong',name+' '+(index+1)+' / '+groups.length+' · '+group.issues.length+' 项违规');
         add(card,'div',primitiveType+' · '+primitiveId);
         add(card,'p','层 '+(layer??'—')+' · 画布 ('+x+', '+y+') mil');
         for (const issue of group.issues) add(card,'p',labels[issue.type]+' '+issue.measuredMil+' mil，要求 ≥ '+issue.thresholdMil+' mil');
-        if(ai && index===0) card.after(el('tip'));
+        const actions=add(card,'div','');
+        actions.className='actions';
+        if(primitiveType==='Line') {
+            const i=lineIndex++;
+            const link=(text,target)=>{add(actions,'button',text).onclick=()=>guard(()=>jump(target));};
+            link('定位',group);
+            if(i>0) link('上一条',lines[i-1]);
+            if(i+1<lines.length) link('下一条',lines[i+1]);
+        }
+        if(ai) add(actions,'button','追问').onclick=()=>guard(async()=>{
+            await verifyGroup(snapshot,group);
+            focusGroup(group,true);
+        });
     }
+    if(groups.length) focusGroup(groups.find(g=>g.item.primitiveId===preferred?.primitiveId &&
+        g.item.primitiveType===preferred.primitiveType) || groups[0]);
 }
 async function run(repeat) {
     const previous=repeat?last:null;
-    reset();
+    const preferred=previous && active?.item;
+    reset(repeat);
     const ctx=previous?.ctx || await context();
     await verify(ctx);
     el('board').textContent=ctx.name;
@@ -107,26 +145,70 @@ async function run(repeat) {
     statusText('正在读取 PCB…');
     const snapshot=await measure(ctx,rules);
     last=snapshot;
-    show(snapshot,previous);
-    if(ai && snapshot.groups.length) await adviseFirst(snapshot);
+    show(snapshot,previous,preferred);
+    if(ai && active) await advise(snapshot,active);
 }
-async function adviseFirst(snapshot) {
-    const first=snapshot.groups[0];
+function renderChat(group) {
     const tip=el('tip');
-    tip.textContent='正在分析首个图元…';
-    try {
-        const suggestion=await job(code(),{action:'advise',primitiveType:first.item.primitiveType,issues:first.issues},wait);
-        await verify(snapshot.ctx);
-        tip.replaceChildren();
-        add(tip,'strong',suggestion.hintNote || 'AI 建议 · '+first.item.primitiveId);
+    tip.replaceChildren();
+    const chat=chats.get(group) || {};
+    chats.set(group,chat);
+    const {suggestion,previous}=chat;
+    add(tip,'strong',(suggestion?.hintNote || (suggestion?'AI 建议':'追问'))+' · '+group.item.primitiveId);
+    if(suggestion) {
         if(suggestion.fallbackReason) add(tip,'div',suggestion.fallbackReason);
         add(tip,'p','为什么 · '+suggestion.why);
         add(tip,'p','怎么改 · '+suggestion.how);
-        if(!suggestion.hintNote) return;
-    } catch(e) {
-        tip.textContent='未取得建议 · '+e.message;
     }
-    add(tip,'button','重新测量并重试建议').onclick=()=>guard(()=>run(true));
+    if(chat.error) add(tip,'p',chat.error);
+    if(chat.error || suggestion?.hintNote)
+        add(tip,'button','重新测量并重试建议').onclick=()=>guard(()=>run(true));
+    if(previous) {
+        add(tip,'p','你问 · '+previous.question);
+        add(tip,'p',previous.answer).className='answer';
+        add(tip,'small','修改并保存后，请点「原条件复检」核对本次阈值。');
+    }
+    const input=add(tip,'textarea','');
+    input.placeholder='例如，空间有限时该怎么调整？';
+    input.setAttribute('aria-label','针对当前图元追问');
+    input.maxLength=300;
+    input.rows=2;
+    input.value=chat.draft || '';
+    input.oninput=()=>{chat.draft=input.value;};
+    const send=add(tip,'button','发送追问');
+    send.className='send';
+    const note=add(tip,'small','仅保留此图元最近一轮问答，复检后清空。');
+    send.onclick=()=>guard(async()=>{
+        const question=input.value.trim();
+        if(!question) {note.textContent='请输入问题。';return;}
+        note.textContent='正在核对当前图元…';
+        try {
+            await verifyGroup(last,group);
+            note.textContent='正在回答…';
+            const reply=await job(code(),{action:'ask',primitiveType:group.item.primitiveType,
+                issues:group.issues,question,previous},wait);
+            await verifyGroup(last,group);
+            if(!reply.answer) throw Error('没有收到有效回答，请重试。');
+            chat.previous={question,answer:reply.answer};
+            chat.draft='';
+            renderChat(group);
+        } catch(e) {
+            note.textContent='未更新回答 · '+e.message;
+        }
+    });
+}
+async function advise(snapshot,group) {
+    const tip=el('tip');
+    const chat=chats.get(group);
+    tip.textContent='正在分析当前图元…';
+    try {
+        const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,issues:group.issues},wait);
+        await verifyGroup(snapshot,group);
+        chat.suggestion=suggestion;
+    } catch(e) {
+        chat.error='未取得建议 · '+e.message;
+    }
+    renderChat(group);
 }
 el('manual').onclick=()=>mode(false);
 el('ai').onclick=()=>mode(true);
@@ -140,5 +222,5 @@ el('ping').onclick=()=>guard(async()=>{
     } catch(e) {connection(e.message,true);}
 });
 el('code').oninput=()=>connection('请点击「测试连接」确认配对码。');
-for(const id of ['request','width','edge']) el(id).oninput=reset;
+for(const id of ['request','width','edge']) el(id).oninput=()=>reset();
 context().then(ctx=>el('board').textContent=ctx.name).catch(e=>{if(!busy&&!last)statusText(e.message);});

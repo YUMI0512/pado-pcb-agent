@@ -9,10 +9,21 @@ from pathlib import Path
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'outputs'))
-from pado_bridge import Bridge, api, run_job
+from pado_bridge import Bridge, api, run_job, validate_question
 
 
 class AdviceTests(unittest.TestCase):
+    def test_question_payload(self):
+        issue = dict(type=api['WIDTH'], measuredMil=7, thresholdMil=8)
+        clean = dict(primitiveType='Line', issues=[issue], question='那怎么做？',
+                     previous=dict(question='哪里错了？', answer='线宽不足。'))
+        data = validate_question(dict(clean, primitiveId='private', project='private',
+                                      issues=[dict(issue, net='private')],
+                                      previous=dict(clean['previous'], path='private')))
+        self.assertEqual(data, clean)
+        with patch.dict(api, structured_request=Mock(return_value=({'answer':'已通过'}, {}))):
+            self.assertIn('error', run_job('ask', data))
+
     def test_reasons_are_safe_and_specific(self):
         group = dict(primitiveType='Line', issues=[
             dict(type=api['WIDTH'], measuredMil=6, thresholdMil=8),
@@ -56,6 +67,15 @@ class BridgeTests(unittest.TestCase):
     def test_pair(self):
         for chunk in [True,False]:
             self.assertEqual(self.post(action='ping',chunk=chunk), (200,{'ready':True}))
+
+    def test_invalid_questions(self):
+        base = dict(action='ask', primitiveType='Line', question='怎么办？',
+                    issues=[dict(type=api['WIDTH'], measuredMil=7, thresholdMil=8)])
+        for extra in [dict(question=' '), dict(question='x'*301), dict(question=42),
+                      dict(previous=[]), dict(previous={'question':'a','answer':'x'*501}),
+                      dict(issues=[]), dict(primitiveType='Pad')]:
+            self.assertEqual(self.post(**{**base, **extra})[0], 400)
+        self.assertIsNone(self.service.job)
 
     def test_refuse(self):
         for args in [dict(code='invalid'),dict(headers={'Host':'example.org'}),

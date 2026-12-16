@@ -45,16 +45,20 @@ def normalize(text):
 
 
 def plan(request, codex):
+    return structured_request(request, codex, PROMPT, SCHEMA)
+
+
+def structured_request(request, codex, prompt, schema_spec):
     with TemporaryDirectory(prefix='pado-plan-') as temp:
         folder = Path(temp)
         schema, answer = folder / 'schema.json', folder / 'answer.json'
-        schema.write_text(json.dumps(SCHEMA), encoding='utf-8')
+        schema.write_text(json.dumps(schema_spec), encoding='utf-8')
         command = [codex, '-a', 'never', 'exec', '--json', '--ephemeral', '--skip-git-repo-check',
                    '--sandbox', 'read-only', '--disable', 'hooks', '--disable', 'shell_tool',
                    '-c', 'web_search="disabled"', '-c', 'model_reasoning_effort="low"',
                    '--cd', folder, '--color', 'never', '--model', tutor['DEFAULT_MODEL'],
                    '--output-schema', schema, '--output-last-message', answer,
-                   PROMPT + json.dumps(request, ensure_ascii=False)]
+                   prompt + json.dumps(request, ensure_ascii=False)]
         response = tutor['run'](command, 150, input='')
         events = [json.loads(s) for s in response.stdout.splitlines() if s.strip().startswith('{')]
         completed = next(e for e in reversed(events) if e.get('type') == 'turn.completed')

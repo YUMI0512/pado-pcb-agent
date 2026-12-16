@@ -18,8 +18,8 @@ return await post(code,request);
 """
 
 
-def main():
-    dest = ROOT / 'work/bridge-live'
+def main(scenario=None):
+    dest = ROOT / ('work/multi-live' if scenario else 'work/bridge-live')
     dest.mkdir(parents=True, exist_ok=True)
     cli = OverviewReplay(shutil.which('lceda-pro') or r'D:\lceda-pro\lceda-pro.exe',dest)
     with TemporaryDirectory(dir=dest) as temp, Bridge() as server:
@@ -33,10 +33,16 @@ def main():
             def js(name,script,**data):
                 return cli.invoke(name,session,CORE+'\n'+script,**data)
 
-            def remote(action,**data):
-                start=js(action+'-start',REMOTE,request=dict(action=action,**data),code=server.code)
+            def remote(action,name=None,**data):
+                name = name or action
+                start=js(name+'-start',REMOTE,request=dict(action=action,**data),code=server.code)
                 server.job.result(timeout=165)
-                return js(action,REMOTE,request=dict(action='poll',job=start['job']),code=server.code)['result']
+                return js(name,REMOTE,request=dict(action='poll',job=start['job']),code=server.code)['result']
+
+            if scenario:
+                scenario(cli, session, js, remote)
+                server.shutdown()
+                return
 
             line=cli.invoke('insert',session,EDIT,remove=None)
             rules=remote('plan',text='所有走线至少 8 mil，铜到板边至少 20 mil')['rules']

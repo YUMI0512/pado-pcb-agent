@@ -59,16 +59,28 @@ async function measure(ctx, rules) {
     }
     return {ctx,rules,report,groups:[...groups.values()].sort((a,b)=>b.issues.length-a.issues.length)};
 }
-async function locate(snapshot,group) {
+async function verifyGroup(snapshot,group) {
     const {ctx,rules} = snapshot;
     const latest = await measure(ctx,rules);
     const found = latest.groups.find(g => g.item.primitiveId === group.item.primitiveId &&
         g.item.primitiveType === group.item.primitiveType);
     if (!found || JSON.stringify(found)!==JSON.stringify(group)) throw Error('图元或违规已变化，请重新检查。');
+}
+async function locate(snapshot,group,ownedId=null) {
+    const {ctx} = snapshot;
+    await verifyGroup(snapshot,group);
     const select = eda.pcb_SelectControl;
     const id = group.item.primitiveId;
     await verify(ctx);
-    const selected = await select.getAllSelectedPrimitives_PrimitiveId();
+    let selected = await select.getAllSelectedPrimitives_PrimitiveId();
+    if (ownedId && ownedId!==id && selected.length===1 && selected[0]===ownedId) {
+        await verify(ctx);
+        const current = await select.getAllSelectedPrimitives_PrimitiveId();
+        if (current.length!==1 || current[0]!==ownedId) throw Error('选区已变化，请重新定位。');
+        await select.clearSelected();
+        await verify(ctx);
+        selected = await select.getAllSelectedPrimitives_PrimitiveId();
+    }
     if (selected.some(other=>other!==id)) throw Error('请先取消画布中其他选择，再定位。');
     if (!selected.includes(id) && !await select.doSelectPrimitives([id])) throw Error('未能选中目标。');
     await verify(ctx);
@@ -76,5 +88,5 @@ async function locate(snapshot,group) {
     if (ids.length!==1 || ids[0]!==id) throw Error('未能确认目标，请复检。');
     const bounds = await eda.dmt_EditorControl.zoomToSelectedPrimitives(ctx.tabId);
     if (!bounds) throw Error('已选中，未能自动缩放。');
-    return {ids,bounds};
+    return {ids,bounds,ownedId:!selected.includes(id) || ownedId===id ? id : null};
 }

@@ -22,7 +22,11 @@ p{margin:4px 0}#status,#notice{overflow-wrap:anywhere}#status{font-weight:bold}
 #status[data-state=passed]{background:#d9f4e7;color:#075e45}
 #status[data-state=violated],#status[data-state=pending]{background:#fff0da;color:#85400d}
 #notice,#connection[data-error=true]{color:#953916}
-#result button{float:right;color:#086448}.check{font-size:13px;padding:5px 0;border-bottom:1px solid #d9e6e0}
+#result button{color:#086448;padding:5px 9px}.check{font-size:13px;padding:5px 0;border-bottom:1px solid #d9e6e0}
+article.current{border-color:#148867;box-shadow:inset 3px 0 #148867}
+.actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+#tip .answer{white-space:pre-wrap}#tip small{display:block}
+#result .send{background:#09694f;color:white;border-color:#09694f}
 .check span:last-child{text-align:right}.check[data-state=passed] span:last-child{color:#09694f}
 .check:not([data-state=passed]) span:last-child,article strong{color:#9a450d}
 #tip:not(:empty){border-left:3px solid #1c805e;padding:6px 10px;background:#eaf3ef;margin-bottom:8px;overflow-wrap:anywhere}
@@ -37,7 +41,7 @@ p{margin:4px 0}#status,#notice{overflow-wrap:anywhere}#status{font-weight:bold}
 <section hidden id="prompt"><textarea id="request" aria-label="检查要求" maxlength="500" rows="2">所有走线至少 8 mil，铜到板边至少 20 mil</textarea>
 <div class="row"><input id="code" type="password" autocomplete="off" placeholder="本机服务配对码"><button id="ping">测试连接</button></div>
 <span id="connection" role="status">双击 Start-Pado.cmd，输入本次配对码。</span>
-<small>AI 会收到需求及优先图元的测量值。请勿输入敏感信息。</small></section>
+<small>AI 接收需求、目标测量值、追问和同一图元的上一轮问答。请勿输入敏感信息。</small></section>
 <div class="row" style="margin:9px 0"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></div>
 <p id="status" role="status"></p><p id="notice" role="alert"></p><div id="result"></div><div id="tip" aria-live="polite"></div>
 <small>仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
