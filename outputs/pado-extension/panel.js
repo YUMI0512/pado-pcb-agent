@@ -155,15 +155,15 @@ function reserveMil() {
     if(!Number.isFinite(value) || value<0.01) throw Error('邻铜预留请填写至少 0.01 mil。');
     return value;
 }
-async function refreshSpace(snapshot,group) {
-    const space=await spaceFor(snapshot,group,reserveMil());
+async function refreshSpace(snapshot,group,trial) {
     const chat=chats.get(group);
+    const space=await spaceFor(snapshot,group,reserveMil(),trial===undefined?chat?.space?.summary.connections?.trial:trial);
     if(!chat || JSON.stringify(space)!==JSON.stringify(chat.space)) chats.set(group,{space});
     return space;
 }
 async function confirmSpace(snapshot,group,space) {
     try {
-        sameSpace(space,await spaceFor(snapshot,group,reserveMil()));
+        sameSpace(space,await spaceFor(snapshot,group,reserveMil(),space?.summary.connections?.trial));
     } catch(e) {
         // A stale displacement is unsafe to keep on screen even if the reply is dropped.
         chats.set(group,{error:e.message});
@@ -182,9 +182,48 @@ function renderSpace(tip,space,group) {
     }
     const names={Line:'走线',Pad:'焊盘',Via:'过孔',Edge:'板框'};
     const signed=v=>v>0?'+'+v:String(v);
+    const trial=s.connections?.trial;
+    if(space.links) {
+        const {contacts,reachable,partial}=space.links;
+        const lost=contacts.filter(o=>o.state==='lost');
+        const uncertain=partial || !contacts.length || contacts.some(o=>o.state!=='kept');
+        const title=lost.length?'单移有断线风险':uncertain?'连接待核查':'原有局部接触仍在';
+        add(box,'strong',title+' · '+group.item.net);
+        if(uncertain || ['edge','copper'].includes(s.connections.clearance)) box.classList.add('blocked');
+        const pads=reachable.filter(o=>o.kind==='Pad').map(o=>o.reference || o.id);
+        if(pads.length) add(box,'p','同层可达焊盘 · '+pads.join('、'));
+        const where={start:'起点',end:'终点',middle:'中段',both:'两端'};
+        const state={kept:'保持接触',uncertain:'接触待核查',untested:'未试移',lost:'失去接触'};
+        for(const o of contacts) {
+            const row=add(box,'div',where[o.at]+' · '+names[o.kind]+' '+(o.reference||o.id)+' · '+state[o.state]+
+                (o.state==='lost'?'，铜间隙 '+o.gap+' mil':''));
+            if(o.state==='lost') row.className='risk';
+            if(o.kind==='Line' && o.state==='lost' && ['start','end'].includes(o.at)) {
+                const points=reachable.find(obj=>obj.id===o.id)?.geometry.points || [];
+                const {dataMil,canvasMil}=group.item[o.at];
+                const i=points.findIndex(p=>Math.hypot(p.x-dataMil.x,p.y-dataMil.y)<1e-6);
+                if(i>=0) {
+                    const {dx,dy}=trial||s;
+                    add(box,'small','若联动，请核对邻段'+(i?'终点':'起点')+'能否接到画布 ('+
+                        spaceRound(canvasMil.x+dx)+', '+spaceRound(canvasMil.y+dy)+') mil。');
+                }
+            }
+        }
+        if(lost.some(o=>o.kind==='Line')) add(box,'p','请联动调整脱开的邻段，或保留连接点并补折线。');
+        if(lost.some(o=>o.kind!=='Line')) add(box,'p','固定焊盘或过孔位置，保留引出段后再转折。');
+        if(!contacts.length) add(box,'small','未识别到直接同网接触。');
+        if(partial) add(box,'small','仅能追踪部分连接。');
+        add(box,'small','仅判断本层局部铜接触，请核对飞线和 DRC。');
+        if(trial) {
+            add(box,'p','假设单移 ΔX '+signed(trial.dx)+'，ΔY '+signed(trial.dy)+' mil · 线宽 '+s.targetWidth+' mil');
+            add(box,'p','试移后板边净距 '+space.trial.edge+' mil');
+            if(s.connections.clearance!=='clear') add(box,'div','试移未满足板边或邻铜预留。').className='risk';
+            return;
+        }
+    } else add(box,'small','未取得有效网络，无法判断断线风险。');
     const title=s.state==='blocked'?'无法确认可直移 · '+names[s.limit]+'限制':
         s.state==='widen'?'可试原地加宽':'中心线试移 · ΔX '+signed(s.dx)+'，ΔY '+signed(s.dy)+' mil';
-    add(box,'strong',title);
+    add(box,'strong',(space.links?'空间试算 · ':'')+title);
     if(s.state==='shift') {
         const moved=({canvasMil:p})=>'('+spaceRound(p.x+s.dx)+', '+spaceRound(p.y+s.dy)+')';
         add(box,'small','目标画布端点 '+moved(group.item.start)+' → '+moved(group.item.end)+' mil');
@@ -197,6 +236,27 @@ function renderSpace(tip,space,group) {
         if(item) add(box,'small',names[kind]+' '+item.id+' · 投影间隔 '+item.gap+' mil');
     }
     add(box,'small','邻铜预留 '+s.reserve+' mil。仅试算整段平移，请核对端点连接并运行 DRC。');
+}
+function trialControls(tip,group,space) {
+    const s=space.summary;
+    const values=s.connections.trial || s;
+    const row=add(tip,'div','');
+    row.className='row trial';
+    const fields=['dx','dy'].map((key,i)=>{
+        const label=add(row,'label',i?'ΔY · mil':'ΔX · mil');
+        const input=add(label,'input','');
+        input.type='number';
+        input.step='any';
+        input.value=values[key]??0;
+        return input;
+    });
+    add(row,'button','试移并分析').onclick=()=>guard(async()=>{
+        const [dx,dy]=fields.map(f=>f.valueAsNumber);
+        if(![dx,dy].every(Number.isFinite)) throw Error('请输入有效的试移距离。');
+        await advise(last,group,{dx,dy});
+    });
+    if(s.connections.trial) add(tip,'button','恢复自动试算').onclick=()=>guard(()=>advise(last,group,null));
+    add(tip,'small','按目标线宽试算，仅移动当前线段，不修改 PCB。');
 }
 function renderChat(group) {
     const tip=el('tip');
@@ -219,6 +279,7 @@ function renderChat(group) {
         add(tip,'p',previous.answer).className='answer';
         add(tip,'small','修改并保存后，请点「原条件复检」核对本次阈值。');
     }
+    if(chat.space?.links) trialControls(tip,group,chat.space);
     const input=add(tip,'textarea','');
     input.placeholder='例如，空间有限时该怎么调整？';
     input.setAttribute('aria-label','针对当前图元追问');
@@ -248,18 +309,24 @@ function renderChat(group) {
         }
     });
 }
-async function advise(snapshot,group) {
+async function advise(snapshot,group,trial) {
     const tip=el('tip');
     tip.textContent='正在读取周边几何…';
+    let current;
     try {
-        const space=await refreshSpace(snapshot,group);
+        const space=await refreshSpace(snapshot,group,trial);
+        current=space;
         tip.textContent='正在分析当前图元…';
         if(space) renderSpace(tip,space,group);
         const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,
             issues:group.issues,space:space?.summary},wait);
         await confirmSpace(snapshot,group,space);
-        chats.get(group).suggestion=suggestion;
+        const chat=chats.get(group);
+        delete chat.error;
+        chat.suggestion=suggestion;
     } catch(e) {
+        const chat=chats.get(group);
+        if(!current || chat.space!==current) chats.set(group,{});
         chats.get(group).error='未取得建议 · '+e.message;
     }
     renderChat(group);

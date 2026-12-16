@@ -40,8 +40,10 @@ def main(scenario=None):
                 return js(name,REMOTE,request=dict(action='poll',job=start['job']),code=server.code)['result']
 
             if scenario:
-                scenario(cli, session, js, remote)
-                server.shutdown()
+                try:
+                    scenario(cli, session, js, remote)
+                finally:
+                    server.shutdown()
                 return
 
             line=cli.invoke('insert',session,EDIT,remove=None)

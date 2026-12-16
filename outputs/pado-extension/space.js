@@ -70,8 +70,8 @@ function corridor(target, edges, obstacles, rules, reserve) {
     return {summary,near,outline:edges,target};
 }
 
-async function readSpace(group,rules,reserve) {
-    const {layer,primitiveId}=group.item;
+async function readSpace(group,rules,reserve,trial) {
+    const {layer,primitiveId,net}=group.item;
     const lines=await eda.pcb_PrimitiveLine.getAll();
     const paths=await eda.pcb_PrimitivePolyline.getAll();
     const arcs=await eda.pcb_PrimitiveArc.getAll();
@@ -87,7 +87,7 @@ async function readSpace(group,rules,reserve) {
     function include(item,kind,geometry) {
         const id=item.getState_PrimitiveId();
         if(!id) throw Error('缺少邻近图元标识。');
-        obstacles.push({kind,id,geometry});
+        obstacles.push({kind,id,geometry,net:item.getState_Net()});
     }
     for(const line of lines.filter(at(layer))) {
         if(line.getState_PrimitiveId()===primitiveId) target=lineGeometry(line);
@@ -102,15 +102,28 @@ async function readSpace(group,rules,reserve) {
         if(!Number.isFinite(radius) || radius<=0) throw Error('过孔几何不完整。');
         include(via,'Via',{points:[dfmPoint(via.getState_X(),via.getState_Y())],radius});
     }
-    return corridor(target,edges,obstacles,parameters(rules),reserve);
+    const links=connections(target,net,obstacles);
+    const space=corridor(target,edges,links.others,parameters(rules),reserve);
+    if(net) {
+        const pads=new Map(links.reachable.filter(o=>o.kind==='Pad').map(o=>[o.id,o]));
+        if(pads.size) for(const component of await eda.pcb_PrimitiveComponent.getAll()) {
+            const pins=await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(component.getState_PrimitiveId());
+            for(const pin of pins) {
+                const pad=pads.get(pin.getState_PrimitiveId());
+                if(pad) pad.reference=component.getState_Designator()+'.'+pin.getState_PadNumber();
+            }
+        }
+        predictContacts(space,links,trial);
+    }
+    return space;
 }
 
-async function spaceFor(snapshot,group,reserve) {
+async function spaceFor(snapshot,group,reserve,trial) {
     await verifyGroup(snapshot,group);
     if(group.item.primitiveType!=='Line') return undefined;
     let space;
     try {
-        space=await readSpace(group,snapshot.rules,reserve);
+        space=await readSpace(group,snapshot.rules,reserve,trial);
     } catch(e) {
         space={summary:{state:'unknown'},reason:e.message||'未取得完整几何。'};
     }

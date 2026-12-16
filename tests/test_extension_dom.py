@@ -19,6 +19,8 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                  for name in ('before', 'middle', 'after')]
     spaces = [json.loads((records.parent / 'v035' / (name+'.json')).read_bytes())['value']
               for name in ('before','open-space','pad-block','line-block','move-advice')]
+    wires = [json.loads((records.parent / 'v036' / (name+'.json')).read_bytes())['value']
+             for name in ('before','auto','widen','shift','far','advice','answer')]
     # In the disposable page only, replace I/O inside the packaged closure.
     probe = """
         const [fixture,middle,after] = FIXTURE;
@@ -102,6 +104,26 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             if(!el('tip').textContent.includes('邻近图元') || /stale-answer|ΔY/.test(el('tip').textContent)) return;
             await action('追问');
             if(!el('tip').textContent.includes('焊盘限制') || !el('tip').textContent.includes('最多 6 mil')) return;
+            const [circuit,automatic,widen,shift,far,recommend,reply]=WIRE_DATA;
+            if(!testWires([automatic,widen,shift,far])) return;
+            board=circuit;
+            let changed=false;
+            readSpace=async(g,r,reserve,trial)=>changed?far:trial?.dy===-20?shift:automatic;
+            job=async(_,req)=>{
+                if(req.action==='plan') return {rules:circuit.rules};
+                sent=req.space;
+                if(req.action==='ask'){changed=true;return reply.result;}
+                return sent.connections.trial?recommend.result:{why:'保持',how:'保存复检'};
+            };
+            await el('start').onclick();
+            const tip=el('tip');
+            if(!tip.textContent.includes('R1.2') || !tip.textContent.includes('D1.1')) return;
+            tip.querySelectorAll('.trial input')[1].value='-20';
+            await tip.querySelector('.trial button').onclick();
+            if(sent.connections.trial.dy!==-20 || !tip.textContent.includes('单移有断线风险')
+              || !tip.textContent.includes('邻段起点') || !tip.textContent.includes('8.5 mil')) return;
+            await ask('变化后');
+            if(!tip.textContent.includes('已变化') || tip.textContent.includes(reply.result.answer)) return;
             el('manual').click();
             if(!el('tip').textContent && el('again').disabled) document.body.dataset.retry='yes';
         });
@@ -122,7 +144,27 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                 run(pts,12,open.near).room===8 && run(pts,12,open.near).state==='shift' &&
                 run(pts,12.01,open.near).state==='blocked';
         }
-    """.replace('FIXTURE', json.dumps(snapshots)).replace('SPACE_DATA', json.dumps(spaces))
+        function testWires(samples) {
+            for(const x of samples) {
+                const objects=x.links.reachable;
+                const links=connections(x.target,'LED_A',objects);
+                const copy={target:x.target,summary:{...x.summary},outline:x.outline};
+                predictContacts(copy,links,x.summary.connections.trial);
+                if(JSON.stringify(copy.links.contacts)!==JSON.stringify(x.links.contacts)) return false;
+            }
+            const {target}=samples[0];
+            const [p,q]=target.points;
+            const branch={kind:'Line',id:'T',net:'LED_A',geometry:{radius:3,points:[
+                {x:p.x+50,y:p.y},{x:p.x+50,y:p.y+100}]}};
+            const links=connections(target,'LED_A',[branch,{...branch,id:'other',net:'VCC'}]);
+            if(links.direct.length!==1 || links.direct[0].at!=='middle') return false;
+            if(connections(target,'',[{...branch,net:''}]).direct.length) return false;
+            const tangent={points:[{x:q.x+6,y:q.y}],radius:3};
+            if(copperGap(target,tangent)!==0) return false;
+            const rotated={points:[{x:p.x-10,y:p.y}],padShape:{kind:'RECT',rx:12,ry:4,angle:Math.PI/2}};
+            return Math.abs(copperGap(target,rotated)-3)<1e-6;
+        }
+    """.replace('FIXTURE', json.dumps(snapshots)).replace('SPACE_DATA', json.dumps(spaces)).replace('WIRE_DATA',json.dumps(wires))
     html = html.replace('})();\n</script>',probe+'})();\n</script>')
     page.write_text(html.replace('</body>', """<script>
         const get=id=>document.getElementById(id);
@@ -135,4 +177,4 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                              '--user-data-dir='+str(page.parent/'profile'), '--dump-dom',page.as_uri()],
                             capture_output=True,check=True,timeout=25)
     assert b'<body data-bound="yes" data-retry="yes">' in result.stdout
-    print('PASS bindings, follow-ups, navigation, 3 -> 1 -> 0, corridor, stale neighbors')
+    print('PASS bindings, follow-ups, navigation, corridor, contact geometry, trial, stale reply')

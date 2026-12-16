@@ -34,6 +34,52 @@ widen 时原地加宽。blocked 时不能确认有直移空间，说明限制物
 unknown 时几何不完整，请明确告知需手动核查。不要把局部试算当作连通或 DRC 结论。
 具体数字和方向由界面给出，文字避免数字和绝对方向，用“按卡片位移”等相对说法。
 """
+LINK_PROMPT = """优先按 space.connections 判断局部接触，覆盖前面的通用平移建议。
+pads 是同层沿相连线段可达的焊盘数量，partial 表示遍历不完整。contacts 是直接接触，at 为起点 start、终点 end、中段 middle 或两端 both。
+若有 trial，这是用户指定的假设位移加目标线宽，与自动空间方案不同，只评价该试移。clearance 为 edge 或 copper 表示试移也不满足间距。
+lost 表示会失去当前直接接触，必须指出具体哪端有断线风险，不可建议单独平移。Line 应联动调整邻段或补折线，Pad 或 Via 应固定焊盘或过孔并保留引出段。
+kept 只表示局部铜接触仍在。uncertain、untested 或 contacts 为空时不能确认。局部接触不能证明整网通断。建议检查飞线，保存后复检。
+"""
+
+
+def validate_links(value):
+    pads, partial, contacts = value['pads'], value['partial'], value['contacts']
+    if (type(pads) is not int or pads < 0 or type(partial) is not bool
+            or not isinstance(contacts, list) or len(contacts) > 48
+            or value['clearance'] not in ('edge','copper','clear','untested')):
+        raise ValueError()
+    clean = dict(pads=pads, partial=partial, clearance=value['clearance'], contacts=[])
+    if 'trial' in value:
+        trial = {k:value['trial'][k] for k in ('dx','dy')}
+        if not all(type(v) in (int,float) and math.isfinite(v) for v in trial.values()):
+            raise ValueError()
+        clean['trial'] = trial
+    for row in contacts:
+        if (row['kind'] not in ('Line','Pad','Via') or row['at'] not in ('start','end','middle','both')
+                or row['state'] not in ('lost','kept','uncertain','untested')
+                or type(row['count']) is not int or row['count'] <= 0):
+            raise ValueError()
+        clean['contacts'].append({k:row[k] for k in ('kind','at','state','count')})
+    return clean
+
+
+def contact_warning(data):
+    links = data['space'].get('connections')
+    if not links:
+        return ''
+    lost = [row for row in links['contacts'] if row['state']=='lost']
+    if lost:
+        lines = any(row['kind']=='Line' for row in lost)
+        anchors = any(row['kind']!='Line' for row in lost)
+        return ('单移有断线风险。' + ('固定焊盘或过孔，保留引出段。' if anchors else '')
+                + ('联动调整邻段或补折线。' if lines else ''))
+    if links['clearance'] in ('copper','edge'):
+        return '试移不满足间距，请重新选取位置。'
+    if not links['contacts'] or any(row['state']!='kept' for row in links['contacts']):
+        return '无法确认移动后连接，请手动核查。'
+    if 'trial' in links:
+        return '试移后原有局部接触仍在，需检查飞线。'
+    return ''
 ADVICE_SCHEMA = dict(ASK_SCHEMA, properties={key: {'type':'string'} for key in ('why','how')},
                      required=['why','how'])
 
@@ -61,17 +107,20 @@ def validate_space(space):
             or abs(math.hypot(clean['dx'],clean['dy']) - clean['need']) > 0.00001
             or (state == 'shift') != (clean['need'] > 0) or clean['finalEdge'] < clean['edgeMin']):
         raise ValueError()
+    if 'connections' in space:
+        clean['connections'] = validate_links(space['connections'])
     return clean
 
 
 def space_advice(data):
-    prompt = ASK_PROMPT + SPACE_PROMPT + '请用 why 说明这段线的空间限制，用 how 给出操作顺序，包含“保存”和“复检”。'
+    context = LINK_PROMPT if 'connections' in data['space'] else ''
+    prompt = ASK_PROMPT + SPACE_PROMPT + context + '请用 why 说明这段线的空间限制，用 how 给出操作顺序，包含“保存”和“复检”。'
     try:
         result, usage = api['structured_request'](data, 'codex', prompt, ADVICE_SCHEMA)
         if not isinstance(result, dict) or set(result) != {'why','how'}:
             raise ValueError()
         why, how = (clean_text(result[k], 500) for k in ('why','how'))
-        if ('保存' not in how or '复检' not in how or
+        if ('保存' not in how or '复检' not in how or conflicts(data, why+how) or
                 re.search(r'\d|https?://|已通过|已修复|已消除|可以打样|可以下单', why+how)):
             raise ValueError()
         return dict(provider='Codex CLI', model=api['tutor']['DEFAULT_MODEL'], modelUsage=usage,
@@ -83,6 +132,7 @@ def space_advice(data):
                'widen':'保持中心线，按目标宽度加宽。',
                'blocked':'先核对限制物和连接点，考虑局部绕行。',
                'unknown':'先在 EDA 手动核对板框和周边铜间距。'}[data['space']['state']]
+        how = contact_warning(data) or how
         return dict(provider='template', hintNote='本次提示由模板兜底', fallbackReason=reason,
                     why='当前线段未满足所选阈值。', how=how+'核对连接，保存后复检。')
 
@@ -103,12 +153,26 @@ def validate_question(request):
     return data
 
 
+def conflicts(data,text):
+    links = data.get('space',{}).get('connections')
+    if not links:
+        return False
+    if re.search('不会断线|保证连通|整网连通无误|可以放心移动', text):
+        return True
+    return (any(row['state']=='lost' for row in links['contacts']) and
+            (not re.search('断|脱离|失去|丢失',text) or re.search('可以直接平移|可单独移动',text)))
+
+
 def follow_up(data):
     prompt = ASK_PROMPT + (SPACE_PROMPT if 'space' in data else '')
+    if 'connections' in data.get('space', {}):
+        prompt += LINK_PROMPT
     result, _ = api['structured_request'](data, 'codex', prompt, ASK_SCHEMA)
     if not isinstance(result, dict) or set(result) != {'answer'}:
         raise ValueError()
     answer = clean_text(result['answer'], 500)
+    if conflicts(data,answer):
+        return {'error':'回复与接触证据不符，请按卡片核查连接。'}
     if re.search(r'https?://|已通过|已修复|已消除|可以打样|可以下单', answer):
         return {'error': '回复含未经验证的结论或链接，请换个问法。'}
     return dict(provider='Codex CLI', model=api['tutor']['DEFAULT_MODEL'], answer=answer)

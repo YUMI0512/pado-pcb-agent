@@ -13,6 +13,31 @@ from pado_bridge import Bridge, api, run_job, validate_question
 
 
 class AdviceTests(unittest.TestCase):
+    def test_connection_summary(self):
+        records = Path(__file__).resolve().parents[1] / 'docs/bridge-evidence/v036'
+        def record(name):
+            return json.loads((records / (name+'.json')).read_bytes())['value']
+        group = record('before')['groups'][0]
+        summary = record('shift')['summary']
+        links = summary['connections']
+        links['net'] = 'private'
+        links['contacts'][0]['id'] = 'private'
+        req = dict(primitiveType='Line', issues=group['issues'], question='下一步？', space=summary)
+        payload = validate_question(req)
+        self.assertNotIn('private',str(payload))
+        self.assertNotIn('LED_A',str(payload))
+        self.assertEqual(payload['space']['connections']['trial']['dy'],-20)
+        with patch.dict(api,structured_request=Mock(side_effect=TimeoutExpired('private',150))):
+            fallback = run_job('advise',payload)
+            self.assertIn('断线风险', fallback['how'])
+            self.assertIn('联动', fallback['how'])
+        with patch.dict(api,structured_request=Mock(return_value=({'answer':'不会断线'}, {}))):
+            self.assertIn('error',run_job('ask',payload))
+        for change in [dict(trial=dict(dx=True,dy=0)),dict(contacts=[dict(links['contacts'][0],count=-1)]),
+                       dict(pads=-1),dict(partial=1),dict(clearance='unknown')]:
+            with self.assertRaises(ValueError):
+                validate_question(dict(req,space=dict(summary,connections=dict(links,**change))))
+
     def test_space_projection_and_rejections(self):
         records = Path(__file__).resolve().parents[1] / 'docs/bridge-evidence/v035'
         def record(name):

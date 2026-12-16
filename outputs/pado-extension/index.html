@@ -34,6 +34,8 @@ article.current{border-color:#148867;box-shadow:inset 3px 0 #148867}
 .space{background:white;border-radius:6px;padding:8px;margin:6px 0;font-size:13px}
 .space strong{color:#075e45}.space.blocked strong,.space.unknown strong{color:#914219}
 #reserve{max-width:78px;padding:3px 6px;font-size:14px}
+.trial{align-items:flex-end;margin-top:8px}.trial input{margin-bottom:0}
+.risk{color:#973a0c;font-weight:600}
 </style></head><body>
 <header><b>Pado</b><small id="board">请激活 PCB</small></header>
 <nav><button id="manual" class="primary" aria-pressed="true">手动检查</button><button id="ai" aria-pressed="false">AI 需求</button></nav>
@@ -45,7 +47,7 @@ article.current{border-color:#148867;box-shadow:inset 3px 0 #148867}
 <div class="row"><input id="code" type="password" autocomplete="off" placeholder="本机服务配对码"><button id="ping">测试连接</button></div>
 <span id="connection" role="status">双击 Start-Pado.cmd，输入本次配对码。</span>
 <label class="row">邻铜预留 · mil<input id="reserve" type="number" min="0.01" step="any" value="6"><small>仅用于空间试算</small></label>
-<small>AI 接收需求、测量和空间摘要、追问和上一轮问答。请勿输入敏感信息。</small></section>
+<small>AI 接收需求、测量与连接摘要、试移量、追问和上一轮问答。请勿输入敏感信息。</small></section>
 <div class="row" style="margin:9px 0"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></div>
 <p id="status" role="status"></p><p id="notice" role="alert"></p><div id="result"></div><div id="tip" aria-live="polite"></div>
 <small>仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
