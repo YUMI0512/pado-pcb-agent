@@ -1,0 +1,2 @@
+
+{"ok":true,"value":{"result":{"rules":[{"type":"min_trace_width","source":"所有走线至少 8 mil","thresholdMil":8},{"type":"copper_to_board_edge","source":"铜到板边至少 20 mil","thresholdMil":20}],"modelUsage":{"input_tokens":14527,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":42,"reasoning_output_tokens":0}}},"logs":[],"durationMs":5}

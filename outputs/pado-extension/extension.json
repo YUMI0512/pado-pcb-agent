@@ -1,0 +1,33 @@
+{
+  "name": "pado-agent",
+  "uuid": "430b38fcff3a4e9098a9e2870eedebcd",
+  "displayName": "Pado Agent",
+  "description": "当前 PCB 只读检查、AI 建议和定位",
+  "version": "0.3.2",
+  "publisher": "YUMI0512",
+  "engines": {
+    "eda": "^4.1.0"
+  },
+  "categories": "Other",
+  "keywords": [
+    "PCB"
+  ],
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "pcb": [
+      {
+        "id": "pado_agent",
+        "title": "Pado Agent",
+        "menuItems": [
+          {
+            "id": "pado_open",
+            "title": "检查当前 PCB",
+            "registerFn": "openPado"
+          }
+        ]
+      }
+    ]
+  }
+}
