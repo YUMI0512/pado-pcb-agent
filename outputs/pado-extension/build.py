@@ -12,7 +12,8 @@ def core():
     return (section('function isCopperLayer(', 'async function exclusionCheck(')
             + section('function dfmPoint(', 'const checkers =')
             + section('async function inspectPcb(', '// Only explicit')
-            + (ROOT / 'bridge.js').read_text(encoding='utf-8-sig'))
+            + (ROOT / 'bridge.js').read_text(encoding='utf-8-sig')
+            + '\n' + (ROOT / 'space.js').read_text(encoding='utf-8-sig'))
 
 
 if __name__ == '__main__':

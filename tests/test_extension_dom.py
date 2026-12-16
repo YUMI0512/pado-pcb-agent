@@ -17,6 +17,8 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
     records = ROOT / 'docs/bridge-evidence/v034'
     snapshots = [json.loads((records / (name+'.json')).read_bytes())['value']
                  for name in ('before', 'middle', 'after')]
+    spaces = [json.loads((records.parent / 'v035' / (name+'.json')).read_bytes())['value']
+              for name in ('before','open-space','pad-block','line-block','move-advice')]
     # In the disposable page only, replace I/O inside the packaged closure.
     probe = """
         const [fixture,middle,after] = FIXTURE;
@@ -81,10 +83,46 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             if(asks[3].previous || el('tip').textContent.includes('回答4') || !el('tip').textContent.includes('变化')) return;
             await el('again').onclick();
             if(!el('status').textContent.includes('1 → 0') || el('tip').textContent || plans!==1) return;
+            const [original,open,pad,line,advice]=SPACE_DATA;
+            if(!testSpace(open,pad,line)) return;
+            board=original;
+            let space=open, sent;
+            readSpace=async()=>space;
+            job=async(_,req)=>{
+                if(req.action==='plan') return {rules:original.rules};
+                sent=req.space;
+                if(req.action==='ask'){space=pad;return {answer:'stale-answer'};}
+                return advice.result;
+            };
+            await el('start').onclick();
+            if(sent!==open.summary || !el('tip').textContent.includes('ΔY +8')
+                || !el('tip').textContent.includes('(245, -71) → (345, -71)')
+                || !el('tip').textContent.includes('最多 14 mil')) return;
+            await ask('可以直接平移吗？');
+            if(!el('tip').textContent.includes('邻近图元') || /stale-answer|ΔY/.test(el('tip').textContent)) return;
+            await action('追问');
+            if(!el('tip').textContent.includes('焊盘限制') || !el('tip').textContent.includes('最多 6 mil')) return;
             el('manual').click();
             if(!el('tip').textContent && el('again').disabled) document.body.dataset.retry='yes';
         });
-    """.replace('FIXTURE', json.dumps(snapshots))
+        function testSpace(open,pad,line) {
+            const rules={widthMil:8,edgeMil:20};
+            for(const x of [open,pad,line]) {
+                const actual=corridor(x.target,x.outline,x.near,rules,6);
+                if(JSON.stringify(actual.summary)!==JSON.stringify(x.summary)) return false;
+            }
+            const run=(points,reserve=6,near=[])=>corridor({...open.target,points},
+                open.outline,near,rules,reserve).summary;
+            const pts=open.target.points;
+            return run([...pts].reverse()).dy===8 &&
+                run([{x:16,y:100},{x:16,y:200}]).dx===8 &&
+                run([{x:300,y:884},{x:400,y:884}]).dy===-8 &&
+                run([{x:300,y:300},{x:350,y:350}]).state==='widen' &&
+                run([{x:16,y:16},{x:116,y:16}]).state==='blocked' &&
+                run(pts,12,open.near).room===8 && run(pts,12,open.near).state==='shift' &&
+                run(pts,12.01,open.near).state==='blocked';
+        }
+    """.replace('FIXTURE', json.dumps(snapshots)).replace('SPACE_DATA', json.dumps(spaces))
     html = html.replace('})();\n</script>',probe+'})();\n</script>')
     page.write_text(html.replace('</body>', """<script>
         const get=id=>document.getElementById(id);
@@ -97,4 +135,4 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                              '--user-data-dir='+str(page.parent/'profile'), '--dump-dom',page.as_uri()],
                             capture_output=True,check=True,timeout=25)
     assert b'<body data-bound="yes" data-retry="yes">' in result.stdout
-    print('PASS panel bindings, fallback, isolated follow-ups, navigation, stale replies, 3 -> 1 -> 0')
+    print('PASS bindings, follow-ups, navigation, 3 -> 1 -> 0, corridor, stale neighbors')

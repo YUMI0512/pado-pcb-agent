@@ -13,6 +13,27 @@ from pado_bridge import Bridge, api, run_job, validate_question
 
 
 class AdviceTests(unittest.TestCase):
+    def test_space_projection_and_rejections(self):
+        records = Path(__file__).resolve().parents[1] / 'docs/bridge-evidence/v035'
+        def record(name):
+            return json.loads((records / (name+'.json')).read_bytes())['value']
+        group = record('before')['groups'][0]
+        request = dict(primitiveType='Line', issues=group['issues'], question='可以移动吗？')
+        for name in ['open-space', 'line-block', 'pad-block']:
+            space = record(name)['summary']
+            payload = validate_question(dict(request, space=dict(space, net='private', id='private')))
+            self.assertEqual(payload['space'],space)
+            self.assertNotIn('private',str(payload))
+        space = record('open-space')['summary']
+        for change in [dict(state='auto'),dict(need=99),dict(dx=10),dict(dy=float('nan')),
+                       dict(reserve=0),dict(limit='private'),dict(finalEdge=10)]:
+            with self.assertRaises(ValueError):
+                validate_question(dict(request, space=dict(space,**change)))
+        with patch.dict(api,structured_request=Mock(side_effect=TimeoutExpired('private',150))):
+            fallback = run_job('advise',payload)
+            self.assertEqual(fallback['provider'],'template')
+            self.assertIn('绕行',fallback['how'])
+
     def test_question_payload(self):
         issue = dict(type=api['WIDTH'], measuredMil=7, thresholdMil=8)
         clean = dict(primitiveType='Line', issues=[issue], question='那怎么做？',

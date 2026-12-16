@@ -19,7 +19,7 @@ return await post(code,request);
 
 
 def main(scenario=None):
-    dest = ROOT / ('work/multi-live' if scenario else 'work/bridge-live')
+    dest = ROOT / 'work' / ((scenario.__name__ + '-live') if scenario else 'bridge-live')
     dest.mkdir(parents=True, exist_ok=True)
     cli = OverviewReplay(shutil.which('lceda-pro') or r'D:\lceda-pro\lceda-pro.exe',dest)
     with TemporaryDirectory(dir=dest) as temp, Bridge() as server:

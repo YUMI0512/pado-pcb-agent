@@ -74,6 +74,7 @@ function focusGroup(group,scroll=false) {
 async function jump(group) {
     const result=await locate(last,group,ownedId);
     ownedId=result.ownedId;
+    if(ai) await refreshSpace(last,group);
     el('notice').style.color='#09694f';
     el('notice').textContent='已选中并缩放至 '+group.item.primitiveId+'，可最小化窗口查看。';
     focusGroup(group,true);
@@ -114,7 +115,7 @@ function show(snapshot,previous,preferred) {
             if(i+1<lines.length) link('下一条',lines[i+1]);
         }
         if(ai) add(actions,'button','追问').onclick=()=>guard(async()=>{
-            await verifyGroup(snapshot,group);
+            await refreshSpace(snapshot,group);
             focusGroup(group,true);
         });
     }
@@ -125,6 +126,7 @@ async function run(repeat) {
     const previous=repeat?last:null;
     const preferred=previous && active?.item;
     reset(repeat);
+    if(ai) reserveMil();
     const ctx=previous?.ctx || await context();
     await verify(ctx);
     el('board').textContent=ctx.name;
@@ -148,6 +150,54 @@ async function run(repeat) {
     show(snapshot,previous,preferred);
     if(ai && active) await advise(snapshot,active);
 }
+function reserveMil() {
+    const value=el('reserve').valueAsNumber;
+    if(!Number.isFinite(value) || value<0.01) throw Error('邻铜预留请填写至少 0.01 mil。');
+    return value;
+}
+async function refreshSpace(snapshot,group) {
+    const space=await spaceFor(snapshot,group,reserveMil());
+    const chat=chats.get(group);
+    if(!chat || JSON.stringify(space)!==JSON.stringify(chat.space)) chats.set(group,{space});
+    return space;
+}
+async function confirmSpace(snapshot,group,space) {
+    try {
+        sameSpace(space,await spaceFor(snapshot,group,reserveMil()));
+    } catch(e) {
+        // A stale displacement is unsafe to keep on screen even if the reply is dropped.
+        chats.set(group,{error:e.message});
+        renderChat(group);
+        throw e;
+    }
+}
+function renderSpace(tip,space,group) {
+    const s=space.summary;
+    const box=add(tip,'div','');
+    box.className='space '+s.state;
+    if(s.state==='unknown') {
+        add(box,'strong','空间待核查');
+        add(box,'p',space.reason);
+        return;
+    }
+    const names={Line:'走线',Pad:'焊盘',Via:'过孔',Edge:'板框'};
+    const signed=v=>v>0?'+'+v:String(v);
+    const title=s.state==='blocked'?'无法确认可直移 · '+names[s.limit]+'限制':
+        s.state==='widen'?'可试原地加宽':'中心线试移 · ΔX '+signed(s.dx)+'，ΔY '+signed(s.dy)+' mil';
+    add(box,'strong',title);
+    if(s.state==='shift') {
+        const moved=({canvasMil:p})=>'('+spaceRound(p.x+s.dx)+', '+spaceRound(p.y+s.dy)+')';
+        add(box,'small','目标画布端点 '+moved(group.item.start)+' → '+moved(group.item.end)+' mil');
+    }
+    add(box,'p','线宽 '+s.width+' → '+s.targetWidth+' mil · 板边 '+s.edgeGap+
+        (s.finalEdge===undefined?'':' → '+s.finalEdge)+' mil');
+    if(s.need>0) add(box,'p','至少移动 '+s.need+' mil · '+names[s.limit]+'限制下最多 '+s.room+' mil');
+    for(const kind of ['Pad','Line','Via']) {
+        const item=space.near.find(o=>o.kind===kind);
+        if(item) add(box,'small',names[kind]+' '+item.id+' · 投影间隔 '+item.gap+' mil');
+    }
+    add(box,'small','邻铜预留 '+s.reserve+' mil。仅试算整段平移，请核对端点连接并运行 DRC。');
+}
 function renderChat(group) {
     const tip=el('tip');
     tip.replaceChildren();
@@ -155,6 +205,7 @@ function renderChat(group) {
     chats.set(group,chat);
     const {suggestion,previous}=chat;
     add(tip,'strong',(suggestion?.hintNote || (suggestion?'AI 建议':'追问'))+' · '+group.item.primitiveId);
+    if(chat.space) renderSpace(tip,chat.space,group);
     if(suggestion) {
         if(suggestion.fallbackReason) add(tip,'div',suggestion.fallbackReason);
         add(tip,'p','为什么 · '+suggestion.why);
@@ -183,11 +234,11 @@ function renderChat(group) {
         if(!question) {note.textContent='请输入问题。';return;}
         note.textContent='正在核对当前图元…';
         try {
-            await verifyGroup(last,group);
+            await confirmSpace(last,group,chat.space);
             note.textContent='正在回答…';
             const reply=await job(code(),{action:'ask',primitiveType:group.item.primitiveType,
-                issues:group.issues,question,previous},wait);
-            await verifyGroup(last,group);
+                issues:group.issues,space:chat.space?.summary,question,previous},wait);
+            await confirmSpace(last,group,chat.space);
             if(!reply.answer) throw Error('没有收到有效回答，请重试。');
             chat.previous={question,answer:reply.answer};
             chat.draft='';
@@ -199,14 +250,17 @@ function renderChat(group) {
 }
 async function advise(snapshot,group) {
     const tip=el('tip');
-    const chat=chats.get(group);
-    tip.textContent='正在分析当前图元…';
+    tip.textContent='正在读取周边几何…';
     try {
-        const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,issues:group.issues},wait);
-        await verifyGroup(snapshot,group);
-        chat.suggestion=suggestion;
+        const space=await refreshSpace(snapshot,group);
+        tip.textContent='正在分析当前图元…';
+        if(space) renderSpace(tip,space,group);
+        const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,
+            issues:group.issues,space:space?.summary},wait);
+        await confirmSpace(snapshot,group,space);
+        chats.get(group).suggestion=suggestion;
     } catch(e) {
-        chat.error='未取得建议 · '+e.message;
+        chats.get(group).error='未取得建议 · '+e.message;
     }
     renderChat(group);
 }
@@ -222,5 +276,5 @@ el('ping').onclick=()=>guard(async()=>{
     } catch(e) {connection(e.message,true);}
 });
 el('code').oninput=()=>connection('请点击「测试连接」确认配对码。');
-for(const id of ['request','width','edge']) el(id).oninput=()=>reset();
+for(const id of ['request','width','edge','reserve']) el(id).oninput=()=>reset();
 context().then(ctx=>el('board').textContent=ctx.name).catch(e=>{if(!busy&&!last)statusText(e.message);});
