@@ -4,6 +4,8 @@ import json
 import math
 import runpy
 import secrets
+import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -36,7 +38,7 @@ def run_job(action, data):
         except ValueError as error:
             return {'error': str(error)}
         return dict(rules=rules, modelUsage=usage)
-    return api['diagnosis']['advise'](data, 'codex')
+    return api['diagnosis']['advise'](data, 'codex', explain_fallback=True)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -138,11 +140,24 @@ class Bridge(HTTPServer):
             self.pool.shutdown(wait=False, cancel_futures=True)
 
 
-if __name__ == '__main__':
-    with Bridge() as bridge:
-        print('Pado · 本机服务 127.0.0.1:18765，按 Ctrl+C 退出。')
+def main():
+    if not shutil.which('codex'):
+        sys.exit('未找到 Codex CLI。请确认已安装并登录。手动检查仍可使用。')
+    try:
+        service = Bridge()
+    except OSError:
+        sys.exit('无法监听 127.0.0.1:18765。若 Pado 已启动，请使用原窗口中的配对码。')
+    with service as bridge:
+        print('Pado · 本机服务 127.0.0.1:18765')
+        print('在 PCB 图页打开「高级 → Pado Agent → 检查当前 PCB」。')
+        print('选择「AI 需求」，输入下方配对码，点击「测试连接」。')
+        print('请保持此窗口打开，使用完按 Ctrl+C 退出。请勿分享配对码。')
         print('本次配对码', bridge.code, flush=True)
         try:
             bridge.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+if __name__ == '__main__':
+    main()

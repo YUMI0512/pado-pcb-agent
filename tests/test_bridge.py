@@ -2,12 +2,38 @@
 import json
 import sys
 import unittest
+from subprocess import TimeoutExpired
+from unittest.mock import Mock, patch
 from http.client import HTTPConnection
 from pathlib import Path
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'outputs'))
-from pado_bridge import Bridge
+from pado_bridge import Bridge, api, run_job
+
+
+class AdviceTests(unittest.TestCase):
+    def test_reasons_are_safe_and_specific(self):
+        group = dict(primitiveType='Line', issues=[
+            dict(type=api['WIDTH'], measuredMil=6, thresholdMil=8),
+            dict(type=api['EDGE'], measuredMil=13, thresholdMil=20)])
+        cases = [
+            (TimeoutExpired('private', 150), '超时'),
+            (FileNotFoundError('private'), '找不到'),
+            (RuntimeError('private'), '调用失败'),
+            ((dict(why='模板', how='保存后复检'), {'hintNote':'模板'}), '格式'),
+            ((dict(why='已通过', how='保存后复检'), {}), '结论'),
+            ((dict(why='线宽', how='调整'), {}), '保存'),
+            ((dict(why='线宽', how='保存后复检'), {}), '关联'),
+        ]
+        for response, reason in cases:
+            with self.subTest(reason=reason), patch.dict(api['tutor'], {
+                    'generate_hints': Mock(side_effect=[response])}):
+                result = run_job('advise', group)
+                self.assertEqual(result['provider'], 'template')
+                self.assertIn(reason, result['fallbackReason'])
+                self.assertNotIn('private', str(result))
+                self.assertIn('保存后', result['how'])
 
 
 class BridgeTests(unittest.TestCase):

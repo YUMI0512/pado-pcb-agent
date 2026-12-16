@@ -62,7 +62,7 @@ def compare(previous, current):
         return blocked('历史报告结构不完整。')
 
 
-def advise(group, codex):
+def advise(group, codex, *, explain_fallback=False):
     # Send only the selected measurements, never file paths, project names, nets or previous reports.
     issues = group['issues']
     kinds = {issue['type'] for issue in issues}
@@ -87,13 +87,26 @@ def advise(group, codex):
     try:
         hints, usage = tutor['generate_hints'](codex, {'checks': []}, focus, model, config)
         text = hints['why'] + hints['how']
-        if ('hintNote' in usage or re.search(r'\d|通过|打样|https?://|已修复|已消除', text)
-                or '复检' not in hints['how'] or '保存' not in hints['how']
-                or (len(kinds) == 2 and not all(term in text for term in ('加宽', '板边', '内')))):
-            raise ValueError('invalid advice')
-        return dict(provider='Codex CLI', model=model, modelUsage=usage, why=hints['why'], how=hints['how'])
-    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
-        return dict(provider='template', hintNote='本次提示由模板兜底', why=why, how=how)
+        if 'hintNote' in usage:
+            reason = '回复不完整或格式不符'
+        elif re.search(r'\d|通过|打样|https?://|已修复|已消除', text):
+            reason = '建议含额外数字、链接或结论'
+        elif '复检' not in hints['how'] or '保存' not in hints['how']:
+            reason = '未明确提醒保存和复检'
+        elif len(kinds) == 2 and not all(term in text for term in ('加宽', '板边', '内')):
+            reason = '未说明加宽和板边间距的关联'
+        else:
+            return dict(provider='Codex CLI', model=model, modelUsage=usage, why=hints['why'], how=hints['how'])
+    except subprocess.TimeoutExpired:
+        reason = '模型请求超时'
+    except FileNotFoundError:
+        reason = '找不到 Codex CLI 或所需文件'
+    except (OSError, ValueError, RuntimeError):
+        reason = '模型调用失败，请检查 Codex CLI 和登录状态'
+    fallback = dict(provider='template', hintNote='本次提示由模板兜底', why=why, how=how)
+    if explain_fallback:
+        fallback['fallbackReason'] = reason
+    return fallback
 
 
 def render(report):

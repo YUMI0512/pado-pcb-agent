@@ -1,29 +1,46 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Pado · 检查当前 PCB</title>
 <style>
-*{box-sizing:border-box}html{background:#f3f7f5;color:#162f28;font:14px/1.5 "Microsoft YaHei",sans-serif}
-body{margin:14px}header,.row{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:10px}
-b{color:#115541;font-size:19px}small{font-size:12px;color:#50655e}#board{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-button,input,textarea{font:inherit;color:inherit;border-radius:7px;border:1px solid #c4d8d1;background:white;padding:6px 9px}
-button{cursor:pointer;white-space:nowrap;font-weight:bold}button:disabled{opacity:.55;cursor:default}
-button.primary{background:#105d45;color:white;border-color:#105d45;flex:1}
-textarea{width:100%;resize:vertical;min-height:56px;display:block;margin:7px 0}
-input{min-width:0;flex:1;width:100%}label{flex:1}details{margin:6px 0}summary{cursor:pointer;color:#12553f}
+*{box-sizing:border-box}
+html{background:#f5f8f7;color:#17342d;font:14px/1.5 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+body{margin:12px 14px}header,.row,nav,.check{display:flex;align-items:center;gap:8px}
+header,.check{justify-content:space-between}header{margin-bottom:9px}
+b{color:#105641;font:700 21px Arial}b:before{content:"";display:inline-block;width:10px;height:10px;border:5px solid #148867;border-radius:50% 50% 50% 3px;margin-right:7px;vertical-align:-1px}
+small,#connection{font-size:12px;color:#526962}#board{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button,input,textarea{font:inherit;color:inherit;border-radius:7px;border:1px solid #bfd2cb;background:white;padding:6px 9px}
+button{cursor:pointer;white-space:nowrap;font-weight:bold}button:disabled{opacity:.48;cursor:default}
+button:hover:enabled{border-color:#107154;box-shadow:0 1px 3px #17342d20}
+:focus-visible{outline:2px solid #148867;outline-offset:1px}
+nav{background:#e5eeea;border-radius:9px;padding:3px;margin-bottom:9px}
+nav button{flex:1;border:none;background:transparent;padding:4px;color:#4c655d}
+nav .primary{background:white;color:#075e45;box-shadow:0 1px 4px #17342d1a}
+#start{background:#09694f;color:white;border-color:#09694f;flex:1}
+textarea{width:100%;resize:vertical;min-height:54px;display:block;margin:6px 0}
+input{min-width:0;flex:1;width:100%}label{flex:1;font-size:13px}label input{font-size:16px;margin:3px 0}
 article{background:white;border:1px solid #d8e4de;border-radius:10px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
-p{margin:5px 0}#status{font-weight:bold;overflow-wrap:anywhere}#result button{float:right}
-#result strong{color:#904919}#tip{border-left:3px solid #1c805e;padding-left:9px}
+p{margin:4px 0}#status,#notice{overflow-wrap:anywhere}#status{font-weight:bold}
+#status:not(:empty){padding:7px 9px;background:#e4eeeb;border-radius:6px}
+#status[data-state=passed]{background:#d9f4e7;color:#075e45}
+#status[data-state=violated],#status[data-state=pending]{background:#fff0da;color:#85400d}
+#notice,#connection[data-error=true]{color:#953916}
+#result button{float:right;color:#086448}.check{font-size:13px;padding:5px 0;border-bottom:1px solid #d9e6e0}
+.check span:last-child{text-align:right}.check[data-state=passed] span:last-child{color:#09694f}
+.check:not([data-state=passed]) span:last-child,article strong{color:#9a450d}
+#tip:not(:empty){border-left:3px solid #1c805e;padding:6px 10px;background:#eaf3ef;margin-bottom:8px;overflow-wrap:anywhere}
+#tip button{margin-top:5px}#connection{display:block;margin-top:4px}
 </style></head><body>
 <header><b>Pado</b><small id="board">请激活 PCB</small></header>
-<div class="row"><button id="manual" class="primary">手动检查</button><button id="ai">AI 需求</button></div>
+<nav><button id="manual" class="primary" aria-pressed="true">手动检查</button><button id="ai" aria-pressed="false">AI 需求</button></nav>
 <section id="limits">
 <div class="row"><label>最小线宽 · mil<input id="width" type="number" min="0.01" step="any" value="8"></label>
 <label>铜到板边 · mil<input id="edge" type="number" min="0.01" step="any" value="20"></label></div>
 <small>清空可跳过单项。手动检查无需联网。</small></section>
-<section hidden id="prompt"><textarea id="request" maxlength="500">所有走线至少 8 mil，铜到板边至少 20 mil</textarea>
+<section hidden id="prompt"><textarea id="request" aria-label="检查要求" maxlength="500" rows="2">所有走线至少 8 mil，铜到板边至少 20 mil</textarea>
 <div class="row"><input id="code" type="password" autocomplete="off" placeholder="本机服务配对码"><button id="ping">测试连接</button></div>
+<span id="connection" role="status">双击 Start-Pado.cmd，输入本次配对码。</span>
 <small>AI 会收到需求及优先图元的测量值。请勿输入敏感信息。</small></section>
-<div class="row" style="margin:9px 0"><button class="primary" id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></div>
-<p id="status" role="status"></p><div id="result"></div><div id="tip"></div>
-<small>仅检查支持的图元。定位会选中目标并缩放，修改后请保存再复检。</small>
+<div class="row" style="margin:9px 0"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></div>
+<p id="status" role="status"></p><p id="notice" role="alert"></p><div id="result"></div><div id="tip" aria-live="polite"></div>
+<small>仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
 <script>
 (() => {
 /*PADO*/
