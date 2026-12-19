@@ -162,6 +162,17 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                 ||!tip.querySelector('.facts').textContent.includes('8.5 mil')) return;
             await tip.querySelector('.preview').onclick();
             if(el('view').dataset.page!=='plan'||!tip.querySelector('.trial').offsetWidth) return;
+            const editor=eda.dmt_EditorControl, events=[];
+            let fail=false;
+            editor.generateIndicatorMarkers=async(shapes,color,width,zoom,id)=>{
+                events.push({op:'draw',shapes,id}); return true;
+            };
+            editor.removeIndicatorMarkers=async id=>{events.push({op:'remove',id});return !fail;};
+            const draw=mode=>tip.querySelector('[data-overlay="'+mode+'"]').onclick();
+            await draw('linked');
+            await tip.querySelector('.plan > button:last-child').onclick();
+            if(events.length!==2||events[1].op!=='remove'||el('view').dataset.page!=='chat') return;
+            events.length=0;
             await ask('变化后');
             if(!tip.textContent.includes('已变化') || tip.textContent.includes(reply.result.answer)) return;
             changed=false;
@@ -172,7 +183,49 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             if(el('view').dataset.page!=='chat'||tip.querySelector('.preview')||
                 !tip.textContent.includes('已变化')) return;
             el('manual').click();
-            if(!el('tip').textContent && el('again').disabled) document.body.dataset.retry='yes';
+            if(el('tip').textContent || !el('again').disabled) return;
+            // Offline path and temporary markers. Use the same geometry as the real board.
+            changed=false;
+            await el('start').onclick();
+            await action('方案预览');
+            if(!tip.querySelector('.trial') || tip.querySelector('.send')) return;
+            tip.querySelectorAll('.trial input')[1].value='-20';
+            await draw('single');
+            if(events.length || !el('notice').textContent.includes('请先点')) return;
+            await tip.querySelector('.trial button').onclick();
+            await draw('single');
+            if(el('overlay').hidden || events[0].shapes[1].type!=='circle') return;
+            await draw('linked');
+            if(events[1].op!=='remove'||events[2].shapes[1].type!=='line') return;
+            fail=true;
+            await el('exitOverlay').onclick();
+            if(el('overlay').hidden||!el('notice').textContent.includes('重试退出')) return;
+            fail=false;
+            await el('exitOverlay').onclick();
+            if(!el('overlay').hidden || events.length!==5) return;
+            await draw('single');
+            await el('start').onclick();
+            if(!el('overlay').hidden || el('view').dataset.page!=='check') return;
+            await action('方案预览');
+            await draw('single');
+            switched=true;
+            await watchOverlay();
+            switched=false;
+            if(!el('overlay').hidden || events.at(-1).op!=='remove') return;
+            await draw('single');
+            await el('again').onclick();
+            if(!el('overlay').hidden || events.at(-1).op!=='remove') return;
+            await action('方案预览');
+            await draw('single');
+            window.dispatchEvent(new Event('pagehide'));
+            await new Promise(resolve=>setTimeout(resolve,0));
+            if(!el('overlay').hidden || events.at(-1).op!=='remove' ||
+                events.some(e=>e.id!==circuit.ctx.tabId)) return;
+            if(previewPaths(far).linked || !previewPaths(widen).widthOnly) return;
+            const reversed=structuredClone(shift);
+            reversed.links.reachable.find(o=>o.kind==='Line'&&o.at==='end').geometry.points.reverse();
+            if(JSON.stringify(previewPaths(reversed))!==JSON.stringify(previewPaths(shift))) return;
+            document.body.dataset.retry='yes';
         });
         function testSpace(open,pad,line) {
             const rules={widthMil:8,edgeMil:20};
@@ -224,4 +277,4 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                              '--user-data-dir='+str(page.parent/'profile'), '--dump-dom',page.as_uri()],
                             capture_output=True,check=True,timeout=25)
     assert b'<body data-bound="yes" data-retry="yes">' in result.stdout
-    print('PASS bindings, quick questions, navigation, corridor, contacts, trial, stale reply and preview')
+    print('PASS bindings, quick questions, navigation, corridor, contacts, trial, stale reply, marker switching and cleanup')

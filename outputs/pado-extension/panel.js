@@ -17,6 +17,79 @@ function add(parent,tag,text) {
     parent.appendChild(node);
     return node;
 }
+// Keep the exit action outside the scrolling panel, including during cleanup errors.
+let markers,watch,closing=false;
+function syncOverlay() {
+    const mode=markers?.owner?.mode;
+    el('overlay').hidden=!mode;
+    el('overlayLabel').textContent=mode==='linked'?'联动路径 · 仅示意':'候选路径 · 原铜保留';
+    for(const button of document.querySelectorAll('[data-overlay]'))
+        button.setAttribute('aria-pressed',String(button.dataset.overlay===mode));
+    for(const field of document.querySelectorAll('.trial input')) field.disabled=!!mode;
+}
+async function stopOverlay() {
+    clearInterval(watch);
+    try { await markers?.clear(); }
+    finally { syncOverlay(); }
+}
+function leave(dest) {
+    if(markers?.owner) return guard(()=>page(dest));
+    page(dest);
+}
+el('exitOverlay').onclick=()=>guard(()=>{});
+window.addEventListener('pagehide',()=>{
+    closing=true;
+    stopOverlay().catch(()=>{});
+});
+window.addEventListener('pageshow',()=>{closing=false;});
+async function watchOverlay() {
+    const owner=markers?.owner;
+    if(!owner || busy) return;
+    try {await verify(last.ctx);}
+    catch {
+        if(!busy && owner===markers.owner)
+            await guard(()=>{throw Error('图页已切换，已退出画布预览。请回到原图页复检。');});
+    }
+}
+function canvasTools(plan,space,group) {
+    const paths=previewPaths(space);
+    if(!paths) {
+        add(plan,'small','无法确定路径或断点位置，暂不绘制。');
+        return;
+    }
+    const box=add(plan,'div','');
+    box.className='drawing';
+    const s=space.summary;
+    const delta=s.connections?.trial || s;
+    add(box,'strong','画布预览 · ΔX '+delta.dx+' / ΔY '+delta.dy+' mil');
+    add(box,'small',paths.widthOnly?'双线表示目标线宽的两侧边界。':
+        paths.breaks?'圆圈标出可能脱开的端点。'+(paths.linked?'联动仅示意接合，未验证间距或整网。':'无法可靠联动，请手动核对连接。'):
+        '临时线表示候选中心路径，实际间距和通断请复核。');
+    add(box,'small','切换或退出会清除本图页全部指示标记，包括其他工具的标记。').className='risk';
+    const actions=add(box,'div','');
+    actions.className='actions';
+    function choice(mode,label) {
+        const b=add(actions,'button',label);
+        b.dataset.overlay=mode;
+        b.onclick=()=>guard(async()=>{
+            const fields=plan.querySelectorAll('.trial input');
+            if(fields.length && (fields[0].valueAsNumber!==(delta.dx??0) ||
+                fields[1].valueAsNumber!==(delta.dy??0))) throw Error('位移已修改，请先点「试移并分析」。');
+            await confirmSpace(last,group,space);
+            if(closing) return;
+            markers ||= markerSession(eda.dmt_EditorControl);
+            await markers.draw(last.ctx,paths,mode);
+            try {
+                if(closing) return await stopOverlay();
+                await verify(last.ctx);
+            } catch(e) {await stopOverlay();throw e;}
+            watch=setInterval(watchOverlay,800);
+        });
+    }
+    choice('single',paths.widthOnly?'预览加宽边界':'预览单段');
+    if(paths.linked) choice('linked','联动邻段');
+}
+
 function page(name) {
     const view=el('view');
     view.dataset.page=name;
@@ -27,26 +100,32 @@ function page(name) {
     view.scrollTop=0;
     const plan=name==='plan';
     const item=active?.item;
-    const available=ai && active && (!plan || chats.get(active)?.space);
+    const available=active && (plan?chats.get(active)?.space:ai);
     el('target').textContent=item?[item.net,item.primitiveId].filter(Boolean).join(' · '):'';
     el('empty').hidden=!!available;
 
     el('tip').hidden=!available;
     el('emptyTitle').textContent=plan?'走线空间试算':'针对当前违规追问';
-    el('hint').textContent=!ai?'在检查条件中选择「AI 需求」，配对本机服务后发起检查。切换模式会清空当前结果。':
+    el('hint').textContent=!ai && !plan?'在检查条件中选择「AI 需求」，配对本机服务后发起检查。切换模式会清空当前结果。':
         !active?'请先完成检查并选择违规图元。': '当前图元没有空间试算数据，请选择支持的违规走线。';
     if(plan && chats.get(active)?.error) el('hint').textContent=chats.get(active).error;
     el('start').textContent=name!=='check'?'返回设计检查':last?'重新检查':'检查当前 PCB';
 }
 function previewCurrent() {
-    if(!ai || !active || !chats.get(active)?.space) return page('plan');
+    if(!active || active.item.primitiveType!=='Line') return page('plan');
+    if(!ai) return guard(async()=>{
+        await refreshSpace(last,active);
+        renderChat(active);
+        page('plan');
+    });
+    if(!chats.get(active)?.space) return page('plan');
     return guard(async()=>{
         await confirmSpace(last,active,chats.get(active).space);
         page('plan');
     });
 }
 for(const button of el('tabs').children)
-    button.onclick=()=>button.dataset.page==='plan'?previewCurrent():page(button.dataset.page);
+    button.onclick=()=>button.dataset.page==='plan'?previewCurrent():leave(button.dataset.page);
 el('configure').onclick=()=>{page('check');el('settings').open=true;};
 function reset(repeat=false) {
     if(!repeat) ownedId=null;
@@ -85,7 +164,10 @@ async function guard(task) {
     controls(true);
     el('notice').textContent='';
     el('notice').removeAttribute('style');
-    try { await task(); } catch(e) {
+    try {
+        if(markers?.owner) await stopOverlay();
+        await task();
+    } catch(e) {
         if(!last) statusText('');
         else if(!cards.size) statusText('待复检 · 请返回原图页重试','pending');
         el('notice').textContent=e.message||String(e);
@@ -93,6 +175,7 @@ async function guard(task) {
     finally {
         busy=false;
         controls(false);
+        syncOverlay();
         el('again').disabled=!last;
         if(el('view').dataset.page!=='check') page(el('view').dataset.page);
         if(el('notice').textContent && !el('notice').style.color) el('view').scrollTop=0;
@@ -163,12 +246,15 @@ function show(snapshot,previous,preferred) {
             if(i>0) link('上一条',lines[i-1]);
             if(i+1<lines.length) link('下一条',lines[i+1]);
         }
-        if(ai) for(const dest of primitiveType==='Line'?['chat','plan']:['chat'])
+        const destinations=ai?['chat']:[];
+        if(primitiveType==='Line') destinations.push('plan');
+        for(const dest of destinations)
             add(actions,'button',dest==='chat'?'追问':'方案预览').onclick=()=>guard(async()=>{
-            await refreshSpace(snapshot,group);
-            focusGroup(group,true);
-            page(dest);
-        });
+                await refreshSpace(snapshot,group);
+                focusGroup(group,true);
+                if(!ai) renderChat(group);
+                page(dest);
+            });
     }
     if(groups.length) focusGroup(groups.find(g=>g.item.primitiveId===preferred?.primitiveId &&
         g.item.primitiveType===preferred.primitiveType) || groups[0]);
@@ -210,7 +296,7 @@ async function run(repeat) {
     }
 }
 function reserveMil() {
-    const value=el('reserve').valueAsNumber;
+    const value=ai?el('reserve').valueAsNumber:Number(el('reserve').defaultValue);
     if(!Number.isFinite(value) || value<0.01) throw Error('邻铜预留请填写至少 0.01 mil。');
     return value;
 }
@@ -356,14 +442,17 @@ function renderChat(group) {
         add(tip,'strong','你问 · '+previous.question);
         add(tip,'p',previous.answer).className='answer';
     }
+    if(!ai && !space) return;
     if(space) {
         const plan=add(tip,'div','');
         plan.className='plan';
-        renderSpace(plan,space,group);
+        canvasTools(plan,space,group);
         if(space.links) trialControls(plan,group,space);
+        renderSpace(plan,space,group);
         add(plan,'small','仅显示局部几何试算，不写入 PCB。');
+        if(!ai) return;
         const back=add(plan,'button','返回 AI 助手');
-        back.onclick=()=>page('chat');
+        back.onclick=()=>leave('chat');
         const open=add(tip,'button','查看方案预览 →');
         open.className='preview';
         open.onclick=previewCurrent;
@@ -420,6 +509,7 @@ async function advise(snapshot,group,trial) {
     try {
         const space=await refreshSpace(snapshot,group,trial);
         current=space;
+        if(!ai) return renderChat(group);
         tip.textContent='正在分析当前图元…';
         if(space) renderSpace(tip,space,group);
         const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,
@@ -437,7 +527,7 @@ async function advise(snapshot,group,trial) {
 }
 el('manual').onclick=()=>mode(false);
 el('ai').onclick=()=>mode(true);
-el('start').onclick=()=>el('view').dataset.page==='check'?guard(()=>run(false)):page('check');
+el('start').onclick=()=>el('view').dataset.page==='check'?guard(()=>run(false)):leave('check');
 el('again').onclick=()=>guard(()=>run(true));
 el('ping').onclick=()=>guard(async()=>{
     connection('正在连接…');

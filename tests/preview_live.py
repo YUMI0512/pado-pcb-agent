@@ -1,7 +1,7 @@
 """Run on the disposable copy managed by bridge_live, never the user's PCB."""
 import base64
 import json
-from bridge_live import main, ROOT
+from bridge_live import main, ROOT, replay
 from connections_live import EDIT
 
 SCRIPT = """
@@ -32,22 +32,25 @@ async function snap(name){
  for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
  frames[name]=btoa(str);
 }
-const moved={type:'line',startX:a.startX,startY:a.startY-20,endX:a.endX,endY:a.endY-20};
-const joint={type:'line',startX:moved.endX,startY:moved.endY,endX:b.endX,endY:b.endY};
-const mark=(items,r,g,b)=>d.generateIndicatorMarkers(items,{r,g,b,alpha:1},4,false,tabId);
-out.shapes=[moved,joint];
+const ctx=await context();
+const snapshot=await measure(ctx,[{type:WIDTH,thresholdMil:8},{type:EDGE,thresholdMil:20}]);
+const group=snapshot.groups.find(g=>g.item.primitiveId===id);
+const space=await spaceFor(snapshot,group,6,{dx:0,dy:-20});
+const paths=previewPaths(space);
+const markers=markerSession(d);
+out.shapes=paths;
+out.contacts=space.links.contacts;
 const rats=await eda.pcb_Document.getRatlines();
 try{
- out.fit=await d.generateIndicatorMarkers([moved,joint],{r:0,g:255,b:180,alpha:1},4,true,tabId);
- await new Promise(resolve=>setTimeout(resolve,1600));
- await d.removeIndicatorMarkers(tabId);
  await snap('before');
- out.single=await mark([moved,{type:'circle',x:moved.endX,y:moved.endY,r:7}],255,170,0);
- await snap('single');
- out.reset=await d.removeIndicatorMarkers(tabId);
- out.linked=await mark([moved,joint],0,255,180);
- await snap('linked');
-} finally {out.clear=await d.removeIndicatorMarkers(tabId)}
+ for(const mode of ['single','linked']){
+    sameSpace(space,await spaceFor(snapshot,group,6,{dx:0,dy:-20}));
+    await markers.draw(ctx,paths,mode);
+    out[mode]=markers.owner.mode===mode;
+    await snap(mode);
+ }
+} finally {await markers.clear()}
+out.clear=!markers.owner;
 await snap('cleared');
 out.sameLines=JSON.stringify(lines)===JSON.stringify(await read());
 out.lineCount=lines.length;
@@ -57,16 +60,32 @@ return {out,frames};
 
 def preview(cli,session,js,remote):
     ids=cli.invoke('fixture',session,EDIT,y=515,width=6,joint=515)
-    result=cli.invoke('preview',session,SCRIPT,**ids)
+    result=js('preview',SCRIPT,**ids)
     dest=ROOT/'work/preview-live'
     for name,data in result['frames'].items():
         (dest/(name+'.png')).write_bytes(base64.b64decode(data))
     out=result['out']
     print(out)
     (dest/'report.json').write_text(json.dumps(out,indent=2),encoding='utf8')
-    assert all(out[k] for k in ['single','linked','reset','clear','sameLines','sameRats'])
+    assert all(out[k] for k in ['single','linked','clear','sameLines','sameRats'])
+    assert out['shapes']['single'][1]['type']=='circle'
+    assert out['shapes']['linked'][1]['endX']==out['b']['endX']
+    assert out['shapes']['linked'][1]['startY']==out['a']['endY']-20
     frames=result['frames']
     assert len(set(frames.values()))==3 and frames['before']==frames['cleared']
+    switch=js('tab-switch', """
+const ctx=await context(), markers=markerSession(eda.dmt_EditorControl);
+let schematic, rejected=false;
+try {
+    await markers.draw(ctx,__CLI__.args.paths,'single');
+    schematic=await (async()=>{""" + replay['PCB_SETUP'] + """})();
+    try {await verify(ctx)} catch {rejected=true}
+} finally {await markers.clear()}
+return {rejected,cleared:!markers.owner,original:ctx.tabId,active:schematic.tabId,
+    stayedOnSchematic:(await eda.dmt_SelectControl.getCurrentDocumentInfo()).tabId===schematic.tabId};
+""",paths=out['shapes'],schematic=True)
+    assert switch['rejected'] and switch['cleared'] and switch['stayedOnSchematic']
+    assert switch['original']!=switch['active']
 
 if __name__=='__main__':
     main(preview)

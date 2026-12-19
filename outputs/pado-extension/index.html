@@ -86,6 +86,12 @@ article p{margin:1px 0}
 #tip .facts{font-size:12px;color:#395960}
 #tip .quickStatus:not(:empty){padding:6px 0;color:#85400d}
 #tip .quick button:hover:enabled{border-color:#087761}
+
+.drawing{background:white;border-radius:9px;padding:10px;margin-bottom:8px}
+.drawing button{flex:1;color:#066758}
+.drawing button[aria-pressed=true]{background:#087761;color:white}
+#overlay{padding:6px 14px;justify-content:space-between;background:#103b31;color:white}
+#exitOverlay{background:#c3f5df;color:#123931}
 </style></head><body>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
   <rect width="64" height="64" rx="16" fill="#103b31"/>
@@ -96,7 +102,7 @@ article p{margin:1px 0}
   <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
   <circle cx="17" cy="49" r="2" fill="#103b31"/>
 </svg>
-<b>Pado</b><small>0.4.2</small></div><small id="board">请激活 PCB</small></header>
+<b>Pado</b><small>0.4.3</small></div><small id="board">请激活 PCB</small></header>
 <nav id="tabs" aria-label="助手页面">
 <button data-page="check" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M6 10l3 3 5-6"/></svg>设计检查</button>
 <button data-page="chat" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M9 3Q9 10 2 11Q9 11 9 18Q10 11 16 11Q10 10 9 3M15 2v6m-3-3h6"/></svg>AI 助手</button>
@@ -124,6 +130,7 @@ article p{margin:1px 0}
 <div id="empty"><h3 id="emptyTitle"></h3><p id="hint"></p><button id="configure">展开检查条件</button></div>
 <div id="tip" aria-live="polite"></div>
 </section></main>
+<div id="overlay" class="row" hidden><span id="overlayLabel" role="status"></span><button id="exitOverlay">退出预览</button></div>
 <footer class="row"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></footer>
 <script>
 (() => {

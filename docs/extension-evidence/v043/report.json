@@ -1,0 +1,87 @@
+{
+  "a": {
+    "id": "6edbd673b106d30b",
+    "net": "LED_A",
+    "layer": 1,
+    "width": 6,
+    "startX": 939.4,
+    "startY": 515,
+    "endX": 1039.4,
+    "endY": 515
+  },
+  "b": {
+    "id": "bce841db073ba68f",
+    "net": "LED_A",
+    "layer": 1,
+    "width": 15,
+    "startX": 1039.4,
+    "startY": 515,
+    "endX": 1054.4,
+    "endY": 530
+  },
+  "origin": {
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "tabId": "3c4597a9391c30d8@84fd4d63590a9fb61ce0a6ca006ed3dda8c2472beed02522668469337f51928a",
+  "locked": false,
+  "panel": "pcb-attr",
+  "zoom": true,
+  "shapes": {
+    "single": [
+      {
+        "type": "line",
+        "startX": 939.4,
+        "startY": 495,
+        "endX": 1039.4,
+        "endY": 495
+      },
+      {
+        "type": "circle",
+        "x": 1039.4,
+        "y": 495,
+        "r": 7
+      }
+    ],
+    "linked": [
+      {
+        "type": "line",
+        "startX": 939.4,
+        "startY": 495,
+        "endX": 1039.4,
+        "endY": 495
+      },
+      {
+        "type": "line",
+        "startX": 1039.4,
+        "startY": 495,
+        "endX": 1054.4,
+        "endY": 530
+      }
+    ],
+    "breaks": 1
+  },
+  "contacts": [
+    {
+      "kind": "Pad",
+      "id": "10723fe5cbdba46ae10",
+      "reference": "R1.2",
+      "at": "start",
+      "state": "kept",
+      "gap": 0
+    },
+    {
+      "kind": "Line",
+      "id": "bce841db073ba68f",
+      "at": "end",
+      "state": "lost",
+      "gap": 8.5
+    }
+  ],
+  "single": true,
+  "linked": true,
+  "clear": true,
+  "sameLines": true,
+  "lineCount": 15,
+  "sameRats": true
+}

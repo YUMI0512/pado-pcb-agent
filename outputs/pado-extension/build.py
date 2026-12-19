@@ -14,7 +14,8 @@ def core():
             + section('async function inspectPcb(', '// Only explicit')
             + (ROOT / 'bridge.js').read_text(encoding='utf-8-sig')
             + '\n' + (ROOT / 'connections.js').read_text(encoding='utf-8-sig')
-            + '\n' + (ROOT / 'space.js').read_text(encoding='utf-8-sig'))
+            + '\n' + (ROOT / 'space.js').read_text(encoding='utf-8-sig')
+            + '\n' + (ROOT / 'markers.js').read_text(encoding='utf-8-sig'))
 
 
 if __name__ == '__main__':
