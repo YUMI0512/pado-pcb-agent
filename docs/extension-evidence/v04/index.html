@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>Pado · LED_A 预览实测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:25px;background:#11222c;color:white;font:16px "Microsoft YaHei",sans-serif}
+main{max-width:990px;margin:auto}h1{font-size:24px;margin:0 0 8px}p{color:#b7cdd1;margin:0 0 20px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,455px),1fr));gap:16px}
+a{background:#1b343f;border-radius:12px;overflow:hidden;text-decoration:none;color:#f3fafa}
+header{padding:12px 14px;font-weight:600}b{color:#6be5bf;margin-right:14px}
+div{overflow:hidden;aspect-ratio:180/70;position:relative}img{position:absolute;width:616.1111%;left:-393.3333%;top:-512.8571%}
+</style>
+<main><h1>Pado　/　LED_A 走线预览实测</h1>
+<p>嘉立创 EDA 专业版 4.1.128　·　红色为原铜线，灰色为临时标记。点击任一局部查看完整渲染图。</p>
+<section>
+<a href="before.png"><header><b>01</b>原走线 · 6 mil</header><div><img alt="原线" src="before.png"></div></a>
+<a href="single.png"><header><b>02</b>单段下移 20 mil · 圆圈标出悬空端点</header><div><img alt="下移" src="single.png"></div></a>
+<a href="linked.png"><header><b>03</b>联动邻段 · 斜线接回原路径</header><div><img alt="联动" src="linked.png"></div></a>
+<a href="cleared.png"><header><b>04</b>清除预览 · 与原图逐字节一致</header><div><img alt="清除" src="cleared.png"></div></a>
+</section></main></html>

@@ -1,0 +1,79 @@
+{
+  "title": "系统 / 面板控制类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "openLeftPanel",
+      "comment": "打开左侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeLeftPanel",
+      "comment": "关闭左侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleLeftPanelLockState",
+      "comment": "切换左侧面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isLeftPanelLocked",
+      "comment": "查询左侧面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "openRightPanel",
+      "comment": "打开右侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeRightPanel",
+      "comment": "关闭右侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleRightPanelLockState",
+      "comment": "切换右侧面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isRightPanelLocked",
+      "comment": "查询右侧面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "openBottomPanel",
+      "comment": "打开底部面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeBottomPanel",
+      "comment": "关闭底部面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleBottomPanelLockState",
+      "comment": "切换底部面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isBottomPanelLocked",
+      "comment": "查询底部面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_PanelControl"
+}

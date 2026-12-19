@@ -82,3 +82,23 @@ CLI 文档原始输出已存档。见[命令行文档](https://prodocs.lceda.cn/
 | 清理 | [removeIndicatorMarkers 与 clearSelected](extension-evidence/visible-clear.json) 均返回 true，选中列表为空，恢复全图。[复查](extension-evidence/visible-after.json)结果不变 |
 
 **下一步决策**　优先采用 PCB 菜单和扩展浮窗，工程读取和定位留在 EDA 内。外部交互权限关闭时保留本地检查入口。连接 Python Agent 之前需独立验证授权后的扩展请求、会话绑定和请求鉴权。这里的通配 CORS 仅用于无数据探针。正式服务不能直接复用。定位目前只实测了单条直线，清除全部标记和选择可能影响用户已有状态，正式接入前需处理选择恢复和过期证据。
+
+## V0.4 右侧面板与走线预览实测
+
+本机嘉立创 EDA 专业版 4.1.128。用本机 doc api 核对接口，并在 CLI 独立无界面 PCB 会话实测。未安装新版扩展，未验证前台浮窗跟随窗口缩放。
+
+### 面板
+
+调用 openRightPanel('pcb-attr') 无异常，isRightPanelLocked() 返回 false。锁定状态仅属于内置面板。[面板控制](extension-evidence/v04/SYS_PanelControl.json)和[右侧标签枚举](extension-evidence/v04/ESYS_RightPanelTab.json)没有注册自定义右侧标签的公开入口。[内联框架](extension-evidence/v04/SYS_IFrame.json)的[打开参数](extension-evidence/v04/ISYS_IFrameOpenOptions.json)支持 x/y 像素初始位置和折叠，没有停靠参数。建议保留三页布局，采用可移动浮窗，右侧初始位置、防越界和缩放需安装后另测。[官方面板文档](https://prodocs.lceda.cn/cn/api/reference/pro-api.sys_panelcontrol.html)
+
+### 临时路径
+
+运行 `python tests/preview_live.py`。复用 V0.3.6 工程副本与准备脚本，仅准备阶段保存 [6 mil 测试线](extension-evidence/v04/fixture.json)。预览阶段使用当前 PCB 的 tabId，读取实际线端与相邻段，调用 generateIndicatorMarkers。当前原点偏移为零。单段沿 Y 负向移 20 mil，终点 (1039.4, 495) 加圆圈。联动方案将该点接回 (1054.4, 530)。在 finally 中执行 removeIndicatorMarkers。
+
+[实测返回](extension-evidence/v04/report.json) · [局部对比](extension-evidence/v04/index.html) · [原图](extension-evidence/v04/before.png) · [单段](extension-evidence/v04/single.png) · [联动](extension-evidence/v04/linked.png) · [清除](extension-evidence/v04/cleared.png)
+
+![原图与临时标记](extension-evidence/v04/comparison.png)
+
+- 首次等待 550 ms 后直接截图读到旧帧。增加渲染等待并舍弃第一次取图后，两轮四张图对应一致。测试检查三种不同图像和清除后字节恢复，另核对全部 15 条直线的 ID、网络、层、线宽、端点及飞线返回均未变化。固定等待仅用于本机探测。
+- 预览表示候选中心线。原铜保持显示，标记不参与电气检查。实际断线验证见 [V0.3.6](bridge-evidence/README.md)。同轴加宽的真实铜宽、DRC、非零偏移与前台显示效果未在此验证。
+- 请求橙色与绿色，导出图均显示灰白标记。区域缩放与标记自动缩放均返回 true，导出仍为全板。交互应以形状区分方案。清除接口作用于整个图页的指示标记，可能影响其他工具，生产接入前需处理冲突。
