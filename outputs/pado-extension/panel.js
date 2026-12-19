@@ -8,7 +8,7 @@ function connection(text,error=false) {
     el('connection').dataset.error=String(error);
 }
 const wait = () => new Promise(resolve=>setTimeout(resolve,1000));
-let ai=false, last=null, busy=false;
+let ai=false, last=null, baseline=null, busy=false;
 let active=null, ownedId=null;
 const cards=new Map(), chats=new Map();
 function add(parent,tag,text) {
@@ -132,9 +132,10 @@ function reset(repeat=false) {
     active=null;
     cards.clear();
     chats.clear();
-    if(!repeat) last=null;
+    if(!repeat) last=baseline=null;
     el('again').disabled=true;
     page('check');
+    el('revision').replaceChildren();
     el('result').replaceChildren();
     el('tip').replaceChildren();
     el('notice').textContent='';
@@ -198,12 +199,63 @@ async function jump(group) {
     el('notice').textContent='已选中并缩放至 '+group.item.primitiveId+'，可最小化窗口查看。';
     focusGroup(group,true);
 }
+function showRevision(current,previous) {
+    const d=compareRevision(previous,current);
+    const root=el('revision');
+    root.replaceChildren();
+    const uncertain=d.changes?.uncertain.length || 0;
+    const incomplete=!d.complete || d.rats===null || !!uncertain ||
+        (previous && (!d.changes || d.beforeRats===null));
+    const state=incomplete?'pending':d.rats?'violated':current.report.status;
+    const title=incomplete?'待复检':d.rats?(d.addedRats.length?'出现新飞线':'仍有飞线'):
+        state==='passed'?'所选检查通过':d.changes?.added.length?'出现新违规':'发现违规';
+    const count=(d.changes?previous.report.violationCount+' → ':'')+current.report.violationCount;
+    statusText(title+' · '+(d.rats?'所选规则 ':'')+count+' 条违规',state);
+    root.dataset.state=state;
+    const seen=n=>n===null?'未知':n;
+    const ratCount=(previous?seen(d.beforeRats)+' → ':'')+seen(d.rats);
+    add(root,'strong','全板飞线 '+ratCount+' 条');
+    if(d.rats===null || d.beforeRats===null)
+        add(root,'p','飞线数据不完整，无法确认连接变化。').className='risk';
+    if(!d.complete || (previous && !d.changes))
+        add(root,'p','规则数据不完整，暂不判断修复情况。').className='risk';
+    if(d.changes) {
+        const {fixed,remaining,added,uncertain}=d.changes;
+        const totals='已解决 '+fixed.length+' · 仍存在 '+remaining.length+' · 新增 '+added.length;
+        add(root,'div',totals+(uncertain.length?' · 待核对 '+uncertain.length:''));
+        const list=add(root,'details','');
+        list.open=fixed.length+remaining.length+added.length+uncertain.length<=2;
+        add(list,'summary','查看逐项变化');
+        const label=i=>(i.net?i.net+' · ':'')+labels[i.type]+' · '+i.id;
+        for(const i of fixed) add(list,'p','已解决 · '+label(i)+' · '+i.measuredMil+
+            (i.after===undefined?' mil → 达标':' → '+i.after+' mil'));
+        for(const i of remaining) add(list,'p','仍存在 · '+label(i)+' · '+i.before+' → '+i.measuredMil+' mil');
+        for(const i of added) add(list,'p','新增 · '+label(i)+' · '+i.measuredMil+' mil').className='risk';
+        for(const i of uncertain) add(list,'p','待核对 · '+label(i)+' · 无法确认原图元身份');
+        if(!list.querySelector('p')) list.remove();
+        if(uncertain.length) add(root,'small','原违规已不在列表中，请核对图元是否删除、换网或重画。');
+    }
+    const describe=r=>r.net+' · '+r.a+' ↔ '+r.b;
+    const rows=[];
+    const addedSet=new Set(d.addedRats);
+    for(const r of d.addedRats) rows.push('新增飞线 · '+describe(r));
+    for(const r of current.rats||[]) if(!addedSet.has(r)) rows.push('当前飞线 · '+describe(r));
+    for(const r of d.removedRats) rows.push('飞线消失 · '+describe(r));
+    if(rows.length) {
+        add(root,'p',rows[0]).className=d.rats?'risk':'';
+        if(rows.length>1) {
+            const more=add(root,'details','');
+            add(more,'summary','其余 '+(rows.length-1)+' 条飞线记录');
+            for(const row of rows.slice(1)) add(more,'p',row);
+        }
+    }
+    if(d.rats) add(root,'small','请核对飞线两端，接回后保存并复检。');
+    else if(previous && d.rats===0) add(root,'small','当前未见飞线，仍需在 EDA 执行完整 DRC。');
+}
+
 function show(snapshot,previous,preferred) {
     const {report,groups}=snapshot;
-    const summary=report.status==='pending'?'待复检':report.status==='passed'?'所选检查通过':'发现违规';
-    const comparison=previous && previous.report.status!=='pending' && report.status!=='pending'
-        ? previous.report.violationCount+' → ' : '';
-    statusText(summary+' · '+comparison+report.violationCount+' 条违规 · '+groups.length+' 个图元',report.status);
+    showRevision(snapshot,previous);
     const result=el('result');
     for(const row of report.checks) {
         const line=add(result,'div','');
@@ -282,17 +334,19 @@ async function run(repeat) {
         }
     }
     statusText('正在读取 PCB…');
-    const snapshot=await measure(ctx,rules);
+    const snapshot=await readRevision(ctx,rules);
     last=snapshot;
     el('settings').open=snapshot.report.status==='pending';
-    show(snapshot,previous,preferred);
+    show(snapshot,baseline||previous,preferred);
+    if(snapshot.rats && snapshot.report.status!=='pending' && !snapshot.report.pendingCount)
+        baseline=snapshot;
     page('check');
     if(ai && active) {
-        const savedStatus=el('status').textContent;
+        const {textContent:savedStatus,dataset:{state}}=el('status');
         statusText('正在分析当前图元…');
         await advise(snapshot,active);
-        statusText(savedStatus,snapshot.report.status);
-        page('chat');
+        statusText(savedStatus,state);
+        if(!repeat) page('chat');
     }
 }
 function reserveMil() {

@@ -92,6 +92,14 @@ article p{margin:1px 0}
 .drawing button[aria-pressed=true]{background:#087761;color:white}
 #overlay{padding:6px 14px;justify-content:space-between;background:#103b31;color:white}
 #exitOverlay{background:#c3f5df;color:#123931}
+
+#revision:empty{display:none}
+#revision{overflow-wrap:anywhere;padding:8px 10px;border:1px solid #dce6e4;background:white;border-radius:9px;margin:6px 0}
+#revision details{padding:0;border:0;box-shadow:none;margin-top:4px}
+#revision summary{font-size:12px;color:#087761}
+#revision strong{font-size:13px}
+#revision p{font-size:12px}
+#revision[data-state=passed] strong{color:#087761}
 </style></head><body>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
   <rect width="64" height="64" rx="16" fill="#103b31"/>
@@ -102,7 +110,7 @@ article p{margin:1px 0}
   <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
   <circle cx="17" cy="49" r="2" fill="#103b31"/>
 </svg>
-<b>Pado</b><small>0.4.3</small></div><small id="board">请激活 PCB</small></header>
+<b>Pado</b><small>0.4.4</small></div><small id="board">请激活 PCB</small></header>
 <nav id="tabs" aria-label="助手页面">
 <button data-page="check" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M6 10l3 3 5-6"/></svg>设计检查</button>
 <button data-page="chat" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M9 3Q9 10 2 11Q9 11 9 18Q10 11 16 11Q10 10 9 3M15 2v6m-3-3h6"/></svg>AI 助手</button>
@@ -122,7 +130,7 @@ article p{margin:1px 0}
 <label class="row">邻铜预留 · mil<input id="reserve" type="number" min="0.01" step="any" value="6"><small>仅用于空间试算</small></label>
 <small>AI 接收需求、测量与连接摘要、试移量、追问和上一轮问答。请勿输入敏感信息。</small></section>
 </details>
-<p id="status" role="status"></p><div id="result"></div>
+<p id="status" role="status"></p><div id="revision" aria-live="polite"></div><div id="result"></div>
 <small class="help">仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
 </section>
 <section id="other" hidden>

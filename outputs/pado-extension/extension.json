@@ -3,7 +3,7 @@
   "uuid": "430b38fcff3a4e9098a9e2870eedebcd",
   "displayName": "Pado Agent",
   "description": "当前 PCB 只读检查、AI 建议和定位",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "publisher": "YUMI0512",
   "engines": {
     "eda": "^4.1.0"
