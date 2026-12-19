@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pado · PCB 修改预演 | V0.4 交互原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182c30;background:#101c25;font:14px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;--g:#08785f;--line:#dfe7e6;--dim:#617477;--warm:#c35a1f}button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border-radius:8px;transition:background .15s}button:hover{background:#e8f0ef}button:focus-visible{outline:3px solid #56c8b4}button:disabled{opacity:.54;cursor:wait}svg.i{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}h1,h2,h3,p{margin:0}small,.dim{font-size:12px;color:var(--dim)}.row,header,.brand,.tools,.grow,.stat,.stack{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.between,.stat{justify-content:space-between}.stack{align-items:stretch;flex-direction:column}.dark{color:#dce8eb}.dark button:hover,.dark .on{background:#2a4148;color:#7eeac7}header{height:60px;padding:0 22px;background:#13232d;border-bottom:1px solid #2b3c46;gap:17px}header .brand{font:bold 24px Arial;letter-spacing:-1px;color:white}header .brand svg{width:34px;height:34px}.sep{height:22px;width:1px;background:#394952}.v{font:12px Consolas,monospace;letter-spacing:0;color:#89e8c9;background:#21423f;padding:4px 7px;border-radius:5px}header button{font-size:13px}.file{color:#b5c6cb}.file b{font-weight:500;color:#eff6f7}.hint{font-size:12px;color:#8da6ad}
+main{height:calc(100dvh - 60px);display:grid;grid-template-columns:minmax(0,1fr) clamp(402px,31vw,462px)}
+#stage{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle,#34454e .85px,transparent 1px) center/20px 20px,#101c25}
+#canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}#canvas:active{cursor:grabbing}#track{cursor:pointer}#track:hover{filter:brightness(1.25)}
+.tools{position:absolute;top:19px;left:21px;right:21px;justify-content:space-between;pointer-events:none}.tools>*{pointer-events:auto}.cluster{display:flex;align-items:center;background:#192c37;border:1px solid #344752;padding:4px;border-radius:10px;box-shadow:0 5px 14px #0002;gap:2px}.cluster button{padding:7px 9px;font-size:13px}.cluster .on{background:#164b48;color:#7ef2cf}.cluster .sep{margin:0 4px}.mono{font-family:Consolas,monospace}.dot{width:8px;height:8px;border-radius:100%;background:#27b893;display:inline-block}.gold{background:#ffb454}.bottom{position:absolute;left:0;right:0;bottom:0;background:#12222c;border-top:1px solid #30434d;padding:9px 19px;color:#9fb4bd;font-size:12px;gap:20px}.legend{position:absolute;bottom:59px;left:22px;right:22px;font-size:12px;color:#afc2ca;pointer-events:none}.legend button{pointer-events:auto}.sample{background:#ffb84d;width:17px;height:4px;display:inline-block;border-radius:3px;margin-right:5px;vertical-align:middle}.sample.old{background:none;border-top:2px dashed #92a0ad}
+aside{background:#f7f9f9;display:flex;flex-direction:column;min-height:0;border-left:1px solid #26353f}.head,nav,footer{background:#fff}.head{padding:19px 21px 10px}.head h1{font-size:18px;display:flex;align-items:center;gap:9px}.head h1 svg{color:var(--g);width:22px;height:22px}.chip{display:inline-flex;align-items:center;gap:6px;color:#0c7661;background:#e6f6ef;padding:4px 9px;border-radius:20px;font-size:12px}.chip.warn{background:#ffeedb;color:#ac5217}.chip.gray{color:#48626a;background:#e9eff1}nav{display:flex;padding:0 20px;border-bottom:1px solid var(--line);gap:14px}nav button{border-radius:0;padding:12px 3px;color:var(--dim);flex:1;white-space:nowrap;border-bottom:3px solid transparent}nav button.active{color:var(--g);font-weight:bold;border-color:var(--g)}nav button:hover{background:#f4fbf8}
+#content{padding:20px;overflow-y:auto;flex:1;scrollbar-width:thin}#content>*+*{margin-top:15px}h2{font-size:21px;letter-spacing:-.4px}h3{font-size:15px}.outline,.card{background:white;border:1px solid var(--line)}.card{border-radius:13px;padding:16px;box-shadow:0 2px 4px #142d3304}.outline{padding:7px 11px;font-size:13px}.card.focus{border-color:#efbf8d;box-shadow:0 2px 6px #ad571509}.orange{color:var(--warm)}.teal{color:var(--g)}.ico{width:33px;height:33px;background:#fff1df;color:#cd641d;border-radius:10px;display:grid;place-items:center}.ico.good{background:#e5f6f0;color:var(--g)}.mini{font-size:12px;padding:6px 8px}.metric{border-radius:9px;background:#f6f8f8;margin:15px 0 12px;padding:12px 0;display:grid;grid-template-columns:1fr 1fr 1fr}.metric div{padding-left:13px;border-right:1px solid var(--line)}.metric div:last-child{border:0}.metric b{display:block;font:bold 19px/1.45 Consolas,monospace}.metric em{font:12px Arial;color:#607279}.path{font:13px Consolas,monospace;letter-spacing:.3px}.ai{border:1px solid #cce8de;background:linear-gradient(125deg,#eaf7f1,#f4fbf8);padding:15px;border-radius:12px}.ai p,.body{margin-top:8px;color:#3c5556;line-height:1.8;font-size:13px}.primary{background:#08775f;color:white;width:100%;font-weight:bold;padding:11px 9px}.primary:hover{background:#075d4c}.ai .primary,.card .primary{margin-top:14px}.pass{width:100%;padding:14px;justify-content:space-between;font-size:13px}.pass .i{color:#128168}footer{border-top:1px solid var(--line);padding:13px 20px 15px}.ask{border:1px solid #ccd9d7;border-radius:10px;padding:6px 7px 6px 12px;display:flex;align-items:center;gap:7px}.ask:focus-within{border-color:var(--g)}.ask input{flex:1;min-width:0;outline:0;border:0;font-size:13px}.ask button{color:white;background:#0b7a63;padding:7px}.opts{width:100%;display:block;text-align:left;position:relative;padding:13px 15px}.opts.sel{border:1.5px solid #0d9071;background:#f0fcf7;box-shadow:0 0 0 1px #0d9071}.opts p{font-size:13px;margin-top:7px;color:#53666a}.letter{font:bold 14px Consolas;background:#e9f0ef;border-radius:6px;padding:5px 8px}.sel .letter{background:#09785f;color:white}.me{background:#0b775f;color:white;margin-left:28px;padding:12px;border-radius:13px 13px 2px 13px}.q{width:100%;justify-content:space-between;text-align:left;color:#116451;font-size:13px}dialog{border:0;border-radius:17px;padding:24px;width:min(450px,94vw);color:inherit;box-shadow:0 22px 90px #0004}dialog::backdrop{background:#09171eb0}dialog .row{margin:12px 0}.spin{height:4px;background:#cdebe3;overflow:hidden;border-radius:8px}.spin:after{content:'';display:block;width:60%;height:100%;background:var(--g);animation:run .65s infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(170%)}}#toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:10px 18px;background:#192d37;border:1px solid #41676a;border-radius:12px;font-size:13px;pointer-events:none}#toast:empty{display:none}
+@media(max-height:820px){header{height:50px}main{height:calc(100dvh - 50px)}.head{padding:12px 17px 5px}#content{padding:13px 16px}#content>*+*{margin-top:11px}.card,.ai{padding:12px}.metric{padding:7px 0;margin:10px 0}footer{padding:9px 16px}.ai .primary{margin-top:10px}}
+@media(max-width:850px){.file,.hint,header .sep{display:none}header{gap:5px;padding:0 12px}header button{font-size:11px;padding:4px}.brand{gap:5px}header .brand{font-size:20px}header .brand svg{width:28px;height:28px}main{display:flex;flex-direction:column}#stage{height:36dvh;min-height:200px}.tools{top:6px;left:8px;right:8px}.cluster{padding:1px}.cluster button{padding:5px}.bottom,.legend{display:none}aside{flex:1}.head{display:none}nav button{font-size:13px;padding:9px 0}#content{padding:12px}#toast{bottom:6px}.v{font-size:10px}header button{font-size:12px;padding:6px}.btnword{display:none}}@media(max-width:480px){.tools{top:4px}.cluster button{padding:4px 5px}.cluster .sep{margin:0}.cluster{font-size:12px}header button{padding:5px}.v{padding:4px}.card{padding:12px}nav{padding:0 10px;gap:2px}.metric div{padding-left:8px}#stage{height:32dvh}.hintword{display:none}}
+</style></head><body>
+<header class="dark"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
+  <rect width="64" height="64" rx="16" fill="#103b31"/>
+  <path d="M17 49V15h22a12 12 0 0 1 0 24H28l-11 10" stroke="#8bf2bb" fill="none" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M17 37l10-10h10" stroke="#8bf2bb" fill="none" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="38" cy="27" r="6" fill="#ffcd7d"/>
+  <circle cx="38" cy="27" r="2.5" fill="#103b31"/>
+  <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
+  <circle cx="17" cy="49" r="2" fill="#103b31"/>
+</svg>
+ Pado</div><span class="v">V0.4 原型</span><div class="sep"></div><div class="grow file">@folder 指示灯板 <span style="opacity:.5">/</span> <b>PCB1</b></div><div style="margin-left:auto"></div><button onclick="guide()">@flow 演示流程</button><button onclick="reset()">@redo 重新演示</button></header>
+<main><section id="stage" class="dark">
+<svg id="canvas" viewBox="0 0 920 680" aria-label="LED_A 局部 PCB 交互示意图">
+<defs>
+<linearGradient id="mask" x2="1" y2="1"><stop stop-color="#12433f"/><stop offset="1" stop-color="#0b3536"/></linearGradient>
+<linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#ffe4a2"/><stop offset=".48" stop-color="#efbe68"/><stop offset="1" stop-color="#dba451"/></linearGradient>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".74" fill="#9adfd2" opacity=".23"/></pattern>
+<pattern id="hatch" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><path d="M0 0V5" stroke="#eafeef" opacity=".18"/></pattern>
+<filter id="shade" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-opacity=".45"/></filter>
+<filter id="glow" x="-70%" y="-150%" width="240%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<g id="viewport"><g id="board"></g><g id="layer"></g></g></svg>
+<div class="tools"><div class="cluster"><button id="layers" onclick="layers()">@layers 顶层铜箔 @down</button><div class="sep"></div><button id="labels" class="on" onclick="labelToggle()" title="切换丝印">@eye</button></div><div class="cluster"><button onclick="zoom(.8)" title="缩小">@minus</button><button id="percent" onclick="fit()" class="mono" title="适应窗口">100%</button><button onclick="zoom(1.25)" title="放大">@plus</button><div class="sep"></div><button title="适应窗口" onclick="fit()">@fit</button></div></div>
+<div class="legend row between"><div class="row" id="legend"></div><button id="compare" onclick="toggleOld()"></button></div>
+<div class="bottom row"><span class="row"><i class="dot"></i> PCB1</span><span>顶层 · L1</span><span class="grow mono">LED_A</span><span>布局示意 · 实测数据回放</span><span class="mono">mil</span></div><div id="toast" role="status"></div>
+</section>
+<aside><div class="head row between"><h1>@cpu Pado 助手</h1><span class="chip"><i class="dot"></i> 示例工程</span></div><nav id="tabs"></nav><section id="content" aria-live="polite"></section><footer id="foot"></footer></aside></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const paths={folder:'M3 19V5h7l2 3h9v11Z',flow:'M3 4h6v6H3zM15 14h6v6h-6zM9 7h9v7M3 17h7m-3-3 3 3-3 3',redo:'M3 5v6h6 M3 11a9 9 0 1 1 2 7',layers:'m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',down:'M6 9l6 6 6-6',minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',cpu:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',scan:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M2 12h20',chat:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',compare:'M3 5h7v14H3zM14 5h7v14h-7z',warning:'M11 4Q12 2 13 4L22 20H2ZM12 10v4m0 3v.1',right:'M4 12h16m-6-6 6 6-6 6',chevron:'m10 6 6 6-6 6',pin:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M1 12h6m10 0h6M12 1v6m0 10v6M12 12h.1',ok:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0m6 0 3 3 5-6',spark:'M10 4Q11 13 19 14Q11 15 10 23Q9 15 1 14Q9 13 10 4ZM19 2v7m-3.5-3.5h7',send:'M12 20V4m-7 7 7-7 7 7',close:'M6 6l12 12M18 6 6 18',clock:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 6v6l4 2',back:'M20 12H4m6 6-6-6 6-6'};
+const icons=s=>s.replace(/@(\w+)/g,(_,k)=>'<svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>');
+document.querySelectorAll('header,.tools,h1').forEach(e=>e.innerHTML=icons(e.innerHTML));
+let view='check',plan=0,done=false,edited=false,old=true,z=1,x=0,y=0,drag,showLabels=true,showBoard=true,msgTimer,timer,asking='',answer='',passOpen=false;
+const plans=[['原地加宽','保持中心线，将线宽从 6 调至 8 mil。','只改 1 段','保留两端接触'],['单独下移','加宽到 8 mil，沿 Y 负方向移动 20 mil。','只改 1 段','终点脱开 8.5 mil'],['联动邻段','下移 20 mil 并加宽，同时将邻段起点接回。','调整 2 段','公共端点重新接合']];
+function pad(x,y,w,h,n,net){
+return '<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2-4)+'" y="'+(-h/2-4)+'" width="'+(w+8)+'" height="'+(h+8)+'" rx="6" fill="#081f22"/><rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="4" fill="url(#metal)" stroke="#ffde94" stroke-width="1.6"/><text text-anchor="middle" y="-4" fill="#62411b" font-family="Consolas" font-size="16" font-weight="bold">'+n+'</text><text text-anchor="middle" y="15" fill="#715122" font-family="Consolas" font-size="12">'+net+'</text></g>'}
+function via(x,y,r=7){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#092528" stroke="#49877a" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="'+r*.52+'" fill="#0a151a" stroke="#bb9c5a" stroke-width="1.7"/>'}
+function mount(x,y){return '<g transform="translate('+x+' '+y+')"><circle r="24" fill="none" stroke="#abcec1" stroke-width="1.5"/><circle r="17" fill="#111e26" stroke="url(#metal)" stroke-width="7"/><circle r="12" fill="#0d1922" stroke="#041112" stroke-width="3"/></g>'}
+function drawBoard(){
+$('board').innerHTML=`<rect x="38" y="102" width="844" height="474" rx="33" fill="#082723" stroke="#276f62" stroke-width="2" filter="url(#shade)"/>
+<rect x="38" y="95" width="844" height="474" rx="33" fill="url(#mask)" stroke="#5caa91" stroke-width="2"/>
+<rect x="46" y="103" width="828" height="458" rx="27" fill="url(#grid)" stroke="#338274" stroke-width="1.5"/>
+<g id="ground" fill="#226759" opacity=".56" stroke="#38977f" stroke-width="1.2">
+<path d="M74 115H846L862 131V211L825 248H666L626 208H231L194 245H72L58 231V131Z"/>
+<path d="M75 549H846L861 534V479L844 462H268L236 430H203L182 451V518H75L58 535Z"/>
+<path d="M194 372H554L620 306H632V379L609 402H224Z"/></g>
+<g stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M112 304H230M812 274H835V397L800 432H237L202 397H112" stroke="#092324" stroke-width="44"/>
+<path d="M112 304H230M812 274H835V397L800 432H237L202 397H112" stroke="#339188" stroke-width="32"/>
+<path d="M112 304H230M812 274H835V397L800 432H237L202 397H112" stroke="#91c7ae" stroke-width="1" stroke-dasharray="6 6" opacity=".4"/></g>
+${[90,830].map(a=>mount(a,146)+mount(a,518)).join('')}
+${[151,213,275,627,689,751].map(a=>via(a,143)+via(a,518)).join('')}
+${[254,301,348,395,442,489,536,583].map(a=>via(a,389,5)).join('')}
+<g fill="none" stroke="#d6e3cf" stroke-width="2.4" class="silk">
+<rect x="64" y="255" width="96" height="191" rx="6"/><path d="M66 337H80M66 264H86M113 246v-18m-9 9h18M106 463h16"/>
+<path d="M182 279V240H428V279M182 329V368H428V329M650 265V229H855V265M650 284V319H855V284M657 229V319"/>
+<path d="M286 304h37m-25-10v20l14-20v20M729 274H778m-39-12v24l22-12zM763 262v24"/>
+<path d="M747 255l9-9m-6 0h6v6m2 3 9-9m-6 0h6v6"/>
+<path d="M154 185H281M639 185H765" opacity=".5"/>
+</g>
+<g font-family="Consolas,monospace" font-size="19" font-weight="bold" fill="#d3e5d5" text-anchor="middle" class="silk">
+<text x="81" y="243">J1</text><text x="229" y="229">R1</text><text x="694" y="217">D1</text>
+<text x="459" y="513" font-size="24" letter-spacing="4">PADO</text><text x="459" y="535" font-size="12" letter-spacing="2" fill="#96c2af">LED INDICATOR · REV A</text>
+<text x="513" y="437" font-size="14" fill="#d4e9d9">GND</text>
+<text x="753" y="355" font-size="14" letter-spacing="2">STATUS</text></g>
+${[304,397].map((cy,i)=>'<g transform="translate(112 '+cy+')"><circle r="31" fill="#102b2c" stroke="#0b2526" stroke-width="7"/><circle r="24" fill="#0d1920" stroke="url(#metal)" stroke-width="16"/><circle r="14" fill="#0b141b" stroke="#091015" stroke-width="2"/></g>').join('')}
+${pad(226,304,89,108,'1','VCC')}${pad(812,274,63,63,'2','GND')}`;
+}
+function trace(){
+const idle=view==='intro'||view==='wait'&&!edited;
+const preview=view==='plans'||edited||done, shifted=preview&&plan!==0,bad=shifted&&plan===1;
+const yy=shifted?344:304, end=preview&&plan===2?344:304;
+const color=idle?'#48a596':!preview?'#ffb340':bad?'#ff8066':'#50efbf',stroke=preview?16:12;
+let text=!preview?'线宽不足 · 6 mil':bad?'断开 · 8.5 mil':plan===2?'邻段已接回':'目标线宽 · 8 mil';
+let ax=bad||preview&&plan===2?586:506,ay=bad?324:yy;
+$('layer').innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M584 ${end} L614 274H696" stroke="#08232a" stroke-width="39"/>
+<path d="M584 ${end} L614 274H696" stroke="${preview&&plan===2?'#40d6ac':'#48a596'}" stroke-width="30"/>
+${shifted&&old?'<path d="M384 304H584L614 274" stroke="#c1cfcf" stroke-width="7" opacity=".69" stroke-dasharray="9 9"/>':''}
+<rect x="380" y="${yy-9}" width="210" height="18" rx="9" fill="${color}" stroke="none" filter="url(#glow)" opacity=".53"/>
+<path d="M384 ${yy}H584" stroke="${color}" stroke-width="${stroke}"/>
+<path id="track" d="M384 ${yy}H584" stroke="transparent" stroke-width="38"/>
+<circle cx="584" cy="${yy}" r="5" fill="#183336" stroke="${color}" stroke-width="2"/>
+${bad?'<path d="M584 304V344" stroke="#ff8066" stroke-width="3" stroke-dasharray="4 4"/><circle cx="584" cy="324" r="15" stroke="#ff8066" stroke-width="2"/>':''}
+</g>${pad(384,304,89,108,'2','LED_A')}${pad(696,274,63,63,'1','LED_A')}
+<g transform="translate(${ax} 0)" style="cursor:pointer" id="tag" opacity="${idle?0:1}" pointer-events="${idle?'none':'auto'}">
+<path d="M0 219V${ay-12}" stroke="${color}" stroke-dasharray="4 4" stroke-width="1.8"/>
+<circle cy="${ay}" r="5" fill="${color}" stroke="#162c2a" stroke-width="2"/>
+<rect x="-85" y="176" width="170" height="43" rx="9" fill="#0d2228" stroke="${color}" stroke-width="1.7"/>
+<text y="203" text-anchor="middle" font-size="16" font-weight="bold" fill="${color}">${text}</text></g>
+<text x="503" y="${yy+29}" text-anchor="middle" font-size="14" font-weight="bold" font-family="Consolas" fill="${color}" letter-spacing="2">LED_A</text>`;
+$('tag').onclick=$('track').onclick=()=>{if(!dragged)locate()};
+$('legend').innerHTML='<div><span class="sample" style="background:'+color+'"></span> '+(preview?'方案 '+ 'ABC'[plan]:idle?'目标网络':'当前违规')+'</div>'+(shifted&&old?'<div><span class="sample old"></span> 原走线</div>':'')+'<div><span class="sample" style="background:#48a596"></span> 相邻走线</div>';
+$('compare').hidden=!shifted;$('compare').style.display=shifted?'flex':'none';$('compare').innerHTML=icons('@eye '+(old?'隐藏':'显示')+'原走线');
+}
+function transform(){$('viewport').setAttribute('transform','translate('+(460+x)+' '+(340+y)+') scale('+z+') translate(-460 -340)');$('percent').textContent=Math.round(z*100)+'%'}
+function zoom(k){let a=Math.max(.65,Math.min(4,z*k));x*=a/z;y*=a/z;z=a;transform()}
+function fit(){z=1;x=y=0;transform()}
+function locate(){z=1.62;x=-91;y=50;transform();toast('已定位  LED_A   ·   R1.2 → D1.1')}
+function toggleOld(){old=!old;trace()}
+function labelToggle(){showLabels=!showLabels;document.querySelectorAll('.silk').forEach(el=>el.style.opacity=showLabels?1:0);$('labels').classList.toggle('on',showLabels)}
+function layers(){showBoard=!showBoard;$('board').style.opacity=showBoard?1:.16;$('layers').innerHTML=icons('@layers '+(showBoard?'顶层铜箔':'仅看 LED_A')+' @down')}
+let dragged=false;
+$('canvas').onpointerdown=e=>{dragged=false;drag=[e.clientX,e.clientY,x,y];e.target.setPointerCapture(e.pointerId)};
+$('canvas').onpointermove=e=>{if(!drag)return;const k=1/$('canvas').getScreenCTM().a,dx=(e.clientX-drag[0])*k,dy=(e.clientY-drag[1])*k;if(Math.abs(dx)+Math.abs(dy)>4)dragged=true;if(dragged){x=drag[2]+dx;y=drag[3]+dy;transform()}};
+$('canvas').onpointerup=$('canvas').onpointercancel=()=>drag=null;
+$('canvas').onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?.9:1.11)};
+function toast(t){$('toast').textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('toast').textContent='',2400)}
+const questions=['只下移这段线会断吗？','为什么推荐原地加宽？','怎么联动调整相邻走线？'];
+function ask(q){
+q=q.trim();if(!q)return;
+let i=/联动|接回|邻段/.test(q)?2:/加宽|推荐|板边/.test(q)?1:/断|移动|下移|平移/.test(q)?0:-1;
+asking=q;answer=[
+'按你的试移加宽，起点仍与焊盘局部接触，但终点会失去与相邻走线的直接接触，有断线风险。调整时联动终点相邻线段，或补一段折线接回邻线，再检查飞线、保存并复检。',
+'这块示例板只需把目标线从 6 mil 加宽到 8 mil。原地加宽保留了起点和终点的接触，实测没有飞线，且只需修改一段线。',
+'固定 R1.2 焊盘。将目标终点和邻段起点一起接到画布 (1039.4, 495) mil，保留邻段另一端的位置。保存后检查飞线和 DRC。'][i]||'这是离线交互原型，只回放下方三个示例问题。请选择一个问题继续。';
+go('chat')}
+function go(tab){clearTimeout(timer);view=tab;render()}
+function choose(i){plan=i;edited=false;done=false;old=true;fit();go('plans')}
+function reset(){clearTimeout(timer);plan=0;done=edited=passOpen=false;answer=asking='';fit();if(!showBoard)layers();if(!showLabels)labelToggle();$('toast').textContent='';go('intro')}
+function guide(){
+$('modal').innerHTML=icons(`<div class="row between"><h2>体验 Pado</h2><button onclick="$('modal').close()" aria-label="关闭">@close</button></div><p class="dim">V0.4 交互原型 · 不连接 EDA，不修改工程</p>
+<div class="row"><span class="letter">1</span><b>发现问题</b>查看 LED_A 线宽，定位目标段。</div>
+<div class="row"><span class="letter">2</span><b>解释风险</b>在 AI 助手里选择示例问题。</div>
+<div class="row"><span class="letter">3</span><b>比较方案</b>切换 B 和 C，观察终点变化。</div>
+<div class="row"><span class="letter">4</span><b>复检验证</b>回放修改，检查是否新增飞线。</div>
+<p class="body">测量值和飞线来自 V0.3.6 的同一临时工程。板图为局部比例示意，周边布局经过简化。AI 问答为预置演示，方案比较与复检界面为设计提案。</p><br><button class="primary" onclick="$('modal').close();reset()">从检查开始 @right</button>`);$('modal').showModal()}
+function runCheck(){
+const starting=view==='intro';
+if(view==='wait')return;go('wait');if(starting)$('content').innerHTML='<h2>正在回放检查…</h2><div class="spin"></div><p>读取 PCB1 · 核对线宽和板边间距</p>';timer=setTimeout(()=>{if(edited)done=true;go('check');if(!edited&&!starting)toast('原始工程回放 · 仍有 1 项违规')},1050)}
+function simulate(){edited=true;done=false;go('check')}
+function render(){
+const result=$('content'),bad=plan===1,wrong=done&&bad;
+$('tabs').innerHTML=icons(['check','chat','plans'].map((t,i)=>`<button onclick="go('${t}')" ${view==='wait'?'disabled':''} class="${view===t||i===0&&['wait','intro'].includes(view)?'active':''}">${['@scan 设计检查','@spark AI 助手','@compare 方案预览'][i]}</button>`).join(''));
+let content='',foot='',summary=`<div class="row between"><div><h2>${done?wrong?'新增 1 条飞线':'已验证修改':edited?'修改待复检':'1 项待处理'}</h2><small>15 段走线 · 6 个焊盘 · 2 项规则</small></div><button class="outline" onclick="runCheck()">@redo 复检</button></div>`;
+const contact=`<div class="row path"><span>R1.2</span><span class="teal">─●──</span> LED_A <span class="teal">──●─</span> D1.1</div>`;
+const button=(fn,s)=>`<button class="primary" onclick="${fn}">${s}</button>`;
+if(view==='intro'){
+content=`<h2>检查这块指示灯板</h2>
+<div class="card"><h3 class="row">@cpu PCB1 · 双层板</h3><p class="body">示例工程包含 3 个器件、6 个焊盘和 15 段走线。目标网络 LED_A 连接电阻和指示灯。</p></div>
+<div class="ai"><h3 class="row teal">@spark 示例检查要求</h3><p>所有走线至少 8 mil，铜到板边至少 20 mil。</p></div>
+<div class="card"><h3>本次检查</h3><br><div class="stat">最小线宽<b>8 mil</b></div><div class="stat">铜到板边<b>20 mil</b></div></div>
+<p class="dim">本原型回放本地工程实测记录，不会连接 EDA 或修改板子。</p>`;
+foot=button('runCheck()','@scan 开始检查 PCB');
+}
+if(view==='check'&&!edited){
+content=summary+`<article class="card focus"><div class="row"><span class="ico">@warning</span><div class="grow"><div><h3>走线宽度不足</h3><small>LED_A　·　顶层铜箔</small></div></div><button class="outline teal mini" onclick="locate()">@pin 定位</button></div>
+<div class="metric">${[['实测线宽','6'],['最小要求','8'],['差值','−2']].map(([k,n],i)=>'<div><small>'+k+'</small><b class="'+(i===1?'':'orange')+'">'+n+' <em>mil</em></b></div>').join('')}</div>${contact}</article>
+<div class="ai"><h3 class="teal row">@spark Pado 建议</h3><p>建议原地加宽至 <b>8 mil</b>，保留两端连接。若只把这段线下移 20 mil，终点会与邻段断开。</p>${button("choose(0)",'对比 3 个修改方案 @right')}</div>
+<button class="card pass" aria-expanded="${passOpen}" onclick="passOpen=!passOpen;render()"><span class="row">@ok 铜到板边间距</span><span class="row"><span class="teal">通过</span> @down</span></button>
+${passOpen?'<div class="card">最小实测 131 mil ≥ 要求 20 mil。<p class="body">来自示例板初测，不代表整板 DRC 通过。</p></div>':''}`;}
+if(view==='plans'){
+content=`<div class="row between"><h2>修改方案对比</h2><span class="chip gray">目标 8 mil</span></div>${plans.map(([name,desc,num,why],i)=>`<button class="card opts ${i===plan?'sel':''}" aria-pressed="${plan===i}" onclick="choose(${i})"><div class="row"><span class="letter">${'ABC'[i]}</span><b class="grow">${name}</b><span class="chip ${i===1?'warn':''}">${['推荐','断线风险','保持连接'][i]}</span></div><p>${desc}</p><p class="row between"><span class="${i===1?'orange':'teal'}">${why}</span><small>${num}</small></p></button>`).join('')}
+<div class="card"><div class="stat"><b>复检记录</b><b class="${bad?'orange':'teal'}">${bad?'1 条飞线':'0 条飞线'}</b></div><p class="body">${['这块板只需加宽，改动最少。','单移会在终点留下间隙。可回放失败结果，再切换到方案 C。','相邻线段的起点与目标终点同步移动，接回原网络。'][plan]}</p></div>`;
+foot=button('simulate()','回放方案 '+'ABC'[plan]+' 的修改 @right')+'<center><small>使用已留存的测试结果，不会写入工程</small></center>';
+}
+if(view==='chat'){
+content=`<div class="row between"><h2>针对走线提问</h2><span class="chip gray">离线示例</span></div><div class="card">${contact}<p class="body">原始线宽 6 mil · 目标 8 mil · 假设下移 20 mil</p></div>
+<div class="me" id="typed"></div><div class="ai"><h3 class="teal row">@spark Pado 助手</h3><p>${answer||'起点连接 R1.2，终点接入通往 D1.1 的邻段。单独移动可能拉断接点。想先看哪一步？'}</p>${button("choose(1)",'查看断点预览 @right')}</div>
+<div class="stack"><small>示例追问</small>${questions.map((q,i)=>`<button class="outline q" onclick="ask(questions[${i}])">${q} @chevron</button>`).join('')}</div>`;}
+if(view==='wait')content='<h2>正在回放复检…</h2><div class="spin"></div><p>读取线宽与连接记录</p>';
+if(view==='check'&&edited){
+content=summary+`<div class="card"><span class="chip gray">方案 ${'ABC'[plan]}</span><h2 style="margin-top:10px">${plans[plan][0]}</h2><p class="body">${plans[plan][1]}</p></div>`;
+if(!done){content+='<div class="ai"><h3 class="teal">示例修改已回放</h3><p>原条件保持不变。复检将同时核对线宽与 LED_A 飞线。</p></div>';foot=button('runCheck()','@redo 按原条件复检')}
+else {content+=`<div class="card ${bad?'focus':''}"><h3 class="row ${bad?'orange':'teal'}">${bad?'@warning 宽度达标，连接断开':'@ok 线宽达标，未出现飞线'}</h3><br><div class="stat">目标段线宽<b>6 → 8 mil</b></div><hr style="border:0;border-top:1px solid #e1e8e7"><div class="stat">LED_A 飞线<b class="${bad?'orange':'teal'}">0 → ${bad?1:0} 条</b></div></div><div class="ai"><h3 class="row teal">@spark 下一步</h3><p>${bad?'终点脱开 8.5 mil。把邻段起点一起接到 (1039.4, 495) mil，再复检。':'本次仅核对了示例目标线宽和飞线。实际设计仍需在 EDA 中执行完整 DRC。'}</p></div>`;
+foot=button(bad?'choose(2)':'reset()',bad?'查看联动方案 C @right':'@redo 重新体验')}
+}
+result.innerHTML=icons(content);result.scrollTop=0;
+if($('typed')){$('typed').textContent=asking||questions[0];if(!asking)$('typed').hidden=true}
+$('foot').innerHTML=icons(foot||`<form class="ask" id="askbox">@spark<input placeholder="问问 Pado，单独下移会断吗？" aria-label="示例追问" maxlength="180"><button aria-label="发送">@send</button></form><div class="row between" style="margin-top:7px"><small>示例问答 · 无需连接模型</small><button class="teal mini" style="padding:0" onclick="ask(questions[0])">试问断线风险 @chevron</button></div>`);
+if($('askbox'))$('askbox').onsubmit=e=>{e.preventDefault();ask(e.target.querySelector('input').value||questions[0])};
+$('foot').hidden=view==='wait'; trace();
+}
+drawBoard();render();
+if(location.hash==='#start')reset();
+if(location.hash==='#preview')choose(1);
+if(location.hash==='#chat')go('chat');
+if(location.hash==='#linked')choose(2);
+if(location.hash==='#guide')guide();
+</script></body></html>
