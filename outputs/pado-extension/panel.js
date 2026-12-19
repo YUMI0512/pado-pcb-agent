@@ -38,7 +38,15 @@ function page(name) {
     if(plan && chats.get(active)?.error) el('hint').textContent=chats.get(active).error;
     el('start').textContent=name!=='check'?'返回设计检查':last?'重新检查':'检查当前 PCB';
 }
-for(const button of el('tabs').children) button.onclick=()=>page(button.dataset.page);
+function previewCurrent() {
+    if(!ai || !active || !chats.get(active)?.space) return page('plan');
+    return guard(async()=>{
+        await confirmSpace(last,active,chats.get(active).space);
+        page('plan');
+    });
+}
+for(const button of el('tabs').children)
+    button.onclick=()=>button.dataset.page==='plan'?previewCurrent():page(button.dataset.page);
 el('configure').onclick=()=>{page('check');el('settings').open=true;};
 function reset(repeat=false) {
     if(!repeat) ownedId=null;
@@ -309,21 +317,59 @@ function trialControls(tip,group,space) {
     if(s.connections.trial) add(tip,'button','恢复自动试算').onclick=()=>guard(()=>advise(last,group,null));
     add(tip,'small','按目标线宽试算，仅移动当前线段，不修改 PCB。');
 }
+function showFacts(tip,group,space) {
+    const facts=add(tip,'div','');
+    facts.className='facts';
+    for(const issue of group.issues)
+        add(facts,'div',labels[issue.type]+' '+issue.measuredMil+' mil · 要求 ≥ '+issue.thresholdMil+' mil');
+    if(group.item.primitiveType!=='Line') return;
+    const s=space?.summary;
+    if(!space?.links) {
+        add(facts,'div','缺少同网连接数据，无法判断断线风险。');
+        return;
+    }
+    const trial=s.connections.trial;
+    const delta=trial || (s.state==='shift'?s:null);
+    const move=delta?'ΔX '+delta.dx+' · ΔY '+delta.dy+' mil':s.state==='widen'?'原地加宽':'无可确认的位移';
+    add(facts,'div',(trial?'指定试移':'自动试算')+' · '+move+' · 目标线宽 '+s.targetWidth+' mil');
+    const {contacts,partial}=space.links;
+    const lost=contacts.filter(c=>c.state==='lost');
+    const ends={start:'起点',end:'终点',middle:'中段',both:'两端'};
+    for(const c of lost)
+        add(facts,'div',ends[c.at]+'可能断开 · '+(c.reference||c.id)+' · 间隙 '+c.gap+' mil').className='risk';
+    if(!lost.length) add(facts,'div',partial||!contacts.length||contacts.some(c=>c.state!=='kept')?
+        '局部连接待核查':'局部接触保持 · 仍需核对整网飞线');
+}
 function renderChat(group) {
     const tip=el('tip');
     tip.replaceChildren();
     const chat=chats.get(group) || {};
     chats.set(group,chat);
-    const {suggestion,previous}=chat;
-    add(tip,'strong',(suggestion?.hintNote || (suggestion?'AI 建议':'追问'))+' · '+group.item.primitiveId);
-    if(chat.space) {
+    const {suggestion,previous,space}=chat;
+    showFacts(tip,group,space);
+    const quick=add(tip,'div','');
+    quick.className='quick';
+    const progress=add(tip,'small','');
+    progress.className='quickStatus';
+    progress.setAttribute('role','status');
+    if(previous) {
+        add(tip,'strong','你问 · '+previous.question);
+        add(tip,'p',previous.answer).className='answer';
+    }
+    if(space) {
         const plan=add(tip,'div','');
         plan.className='plan';
-        renderSpace(plan,chat.space,group);
-        if(chat.space.links) trialControls(plan,group,chat.space);
-        add(plan,'small','仅显示局部几何试算，不写入 PCB。请在 AI 助手中查看分析。');
+        renderSpace(plan,space,group);
+        if(space.links) trialControls(plan,group,space);
+        add(plan,'small','仅显示局部几何试算，不写入 PCB。');
+        const back=add(plan,'button','返回 AI 助手');
+        back.onclick=()=>page('chat');
+        const open=add(tip,'button','查看方案预览 →');
+        open.className='preview';
+        open.onclick=previewCurrent;
     }
-    if(suggestion) {
+    if(suggestion && !previous) {
+        add(tip,'strong',suggestion.hintNote || 'AI 建议');
         if(suggestion.fallbackReason) add(tip,'div',suggestion.fallbackReason);
         add(tip,'p','为什么 · '+suggestion.why);
         add(tip,'p','怎么改 · '+suggestion.how);
@@ -331,12 +377,6 @@ function renderChat(group) {
     if(chat.error) add(tip,'p',chat.error).className='risk';
     if(chat.error || suggestion?.hintNote)
         add(tip,'button','重新测量并重试建议').onclick=()=>guard(()=>run(true));
-    if(previous) {
-        add(tip,'p','你问 · '+previous.question);
-        add(tip,'p',previous.answer).className='answer';
-        add(tip,'small','修改并保存后，请点「原条件复检」核对本次阈值。');
-    }
-
     const input=add(tip,'textarea','');
     input.placeholder='例如，空间有限时该怎么调整？';
     input.setAttribute('aria-label','针对当前图元追问');
@@ -347,24 +387,31 @@ function renderChat(group) {
     const send=add(tip,'button','发送追问');
     send.className='send';
     const note=add(tip,'small','仅保留此图元最近一轮问答，复检后清空。');
-    send.onclick=()=>guard(async()=>{
-        const question=input.value.trim();
+    const ask=(question,shortcut=false)=>guard(async()=>{
         if(!question) {note.textContent='请输入问题。';return;}
-        note.textContent='正在核对当前图元…';
+        progress.textContent='正在核对当前图元…';
         try {
             await confirmSpace(last,group,chat.space);
-            note.textContent='正在回答…';
+            progress.textContent='正在回答「'+question+'」…';
             const reply=await job(code(),{action:'ask',primitiveType:group.item.primitiveType,
                 issues:group.issues,space:chat.space?.summary,question,previous},wait);
             await confirmSpace(last,group,chat.space);
             if(!reply.answer) throw Error('没有收到有效回答，请重试。');
             chat.previous={question,answer:reply.answer};
-            chat.draft='';
+            if(!shortcut) chat.draft='';
             renderChat(group);
         } catch(e) {
-            note.textContent='未更新回答 · '+e.message;
+            progress.textContent='未更新回答 · '+e.message;
         }
     });
+    send.onclick=()=>ask(input.value.trim());
+    const questions=['为什么','怎么改'];
+    if(space?.links) questions.push('移动后会断线吗');
+    for(const question of questions) {
+        const button=add(quick,'button',question);
+        button.setAttribute('aria-pressed',String(previous?.question===question));
+        button.onclick=()=>ask(question,true);
+    }
 }
 async function advise(snapshot,group,trial) {
     const tip=el('tip');

@@ -77,6 +77,15 @@ article>div:nth-child(2){padding-right:58px}
 .check{padding:3px 0}
 article p{margin:1px 0}
 .metric{margin:3px 0;padding:5px 0}
+
+#tip .quick{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+#tip .quick button{border-radius:18px;font-weight:500;color:#08634e;padding:5px 10px;margin:2px 0;border-color:#a5d8c9}
+#tip .quick button[aria-pressed=true],#tip .preview{background:#087761;border-color:#087761;color:white}
+#tip .preview{display:block;width:100%;margin:9px 0}
+#tip .answer{background:white;border-radius:8px;padding:9px;margin:6px 0}
+#tip .facts{font-size:12px;color:#395960}
+#tip .quickStatus:not(:empty){padding:6px 0;color:#85400d}
+#tip .quick button:hover:enabled{border-color:#087761}
 </style></head><body>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
   <rect width="64" height="64" rx="16" fill="#103b31"/>
@@ -87,7 +96,7 @@ article p{margin:1px 0}
   <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
   <circle cx="17" cy="49" r="2" fill="#103b31"/>
 </svg>
-<b>Pado</b><small>0.4.1</small></div><small id="board">请激活 PCB</small></header>
+<b>Pado</b><small>0.4.2</small></div><small id="board">请激活 PCB</small></header>
 <nav id="tabs" aria-label="助手页面">
 <button data-page="check" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M6 10l3 3 5-6"/></svg>设计检查</button>
 <button data-page="chat" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M9 3Q9 10 2 11Q9 11 9 18Q10 11 16 11Q10 10 9 3M15 2v6m-3-3h6"/></svg>AI 助手</button>

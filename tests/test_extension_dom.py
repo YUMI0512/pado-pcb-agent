@@ -68,10 +68,11 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             tab('check');
             await el('start').onclick();
             if(!el('tip').textContent.includes('超时')) return;
+            if(el('tip').querySelectorAll('.quick button').length!==2) return;
             const summary=el('status').textContent;
             await el('ping').onclick();
             if(!summary || summary!==el('status').textContent) return;
-            await el('tip').querySelector('button').onclick();
+            await [...el('tip').querySelectorAll('button')].find(b=>b.textContent.includes('重试建议')).onclick();
             if(adviceCount!==2 || plans!==1 || !el('tip').textContent.includes('AI 建议')
                 || /正在分析|超时/.test(el('tip').textContent)) return;
             await action('定位');
@@ -121,17 +122,31 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             if(!testWires([automatic,widen,shift,far])) return;
             board=circuit;
             let changed=false;
+            const shortcuts=[];
             readSpace=async(g,r,reserve,trial)=>changed?far:trial?.dy===-20?shift:automatic;
             job=async(_,req)=>{
                 if(req.action==='plan') return {rules:circuit.rules};
                 sent=req.space;
-                if(req.action==='ask'){changed=true;return reply.result;}
+                if(req.action==='ask'){
+                    if(req.question==='变化后') changed=true;
+                    shortcuts.push(req);
+                    return reply.result;
+                }
                 return sent.connections.trial?recommend.result:{why:'保持',how:'保存复检'};
             };
             tab('check');
             await el('start').onclick();
             const tip=el('tip');
             if(el('view').dataset.page!=='chat'||!tip.querySelector('.send').offsetWidth) return;
+            const shortcut=label=>[...tip.querySelectorAll('.quick button')].find(b=>b.textContent===label).onclick();
+            const draft=tip.querySelector('textarea');
+            draft.value='未发送';
+            draft.oninput();
+            await shortcut('为什么');
+            await shortcut('怎么改');
+            if(shortcuts[0].question!=='为什么'||shortcuts[1].previous.question!=='为什么'
+               ||shortcuts[1].question!=='怎么改'||tip.querySelector('textarea').value!=='未发送'
+               ||shortcuts[0].issues[0].measuredMil!==6||shortcuts[0].space!==automatic.summary) return;
             tab('check');
             if(!el('result').querySelector('.metric').offsetWidth || el('settings').open) return;
             await action('方案预览');
@@ -141,8 +156,21 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             await tip.querySelector('.trial button').onclick();
             if(sent.connections.trial.dy!==-20 || !tip.textContent.includes('单移有断线风险')
               || !tip.textContent.includes('邻段起点') || !tip.textContent.includes('8.5 mil')) return;
+            tip.querySelector('.plan > button:last-child').click();
+            await shortcut('移动后会断线吗');
+            if(shortcuts[2].previous||shortcuts[2].space.connections.trial.dy!==-20
+                ||!tip.querySelector('.facts').textContent.includes('8.5 mil')) return;
+            await tip.querySelector('.preview').onclick();
+            if(el('view').dataset.page!=='plan'||!tip.querySelector('.trial').offsetWidth) return;
             await ask('变化后');
             if(!tip.textContent.includes('已变化') || tip.textContent.includes(reply.result.answer)) return;
+            changed=false;
+            tab('check');
+            await action('追问');
+            changed=true;
+            await tip.querySelector('.preview').onclick();
+            if(el('view').dataset.page!=='chat'||tip.querySelector('.preview')||
+                !tip.textContent.includes('已变化')) return;
             el('manual').click();
             if(!el('tip').textContent && el('again').disabled) document.body.dataset.retry='yes';
         });
@@ -196,4 +224,4 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                              '--user-data-dir='+str(page.parent/'profile'), '--dump-dom',page.as_uri()],
                             capture_output=True,check=True,timeout=25)
     assert b'<body data-bound="yes" data-retry="yes">' in result.stdout
-    print('PASS bindings, follow-ups, navigation, corridor, contact geometry, trial, stale reply')
+    print('PASS bindings, quick questions, navigation, corridor, contacts, trial, stale reply and preview')
