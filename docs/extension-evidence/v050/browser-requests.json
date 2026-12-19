@@ -1,0 +1,91 @@
+[
+  {
+    "case": "success",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "success",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "unauthorized",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "unauthorized",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "rate",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "rate",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "unavailable",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "unavailable",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "malformed",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "malformed",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "no-cors",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "slow",
+    "method": "OPTIONS",
+    "origin": "null"
+  },
+  {
+    "case": "slow",
+    "method": "POST",
+    "origin": "null",
+    "encoding": "length",
+    "bearer": true,
+    "json": true,
+    "body": true
+  }
+]

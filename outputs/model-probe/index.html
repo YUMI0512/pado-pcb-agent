@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Pado API Probe</title>
+<style>
+body{background:#f3f7f6;color:#173337;font:14px/1.5 "Microsoft YaHei",sans-serif;margin:18px}
+h2{margin:0;color:#086858}button{background:#087761;color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer}
+button:disabled{opacity:.6}output{display:block;background:white;border-radius:9px;margin-top:12px;padding:10px 15px;white-space:pre-wrap}
+</style></head><body>
+<h2>Pado · 模型接口探测</h2>
+<p>只向 127.0.0.1:18769 发送模拟数据。临时读写并删除一个主题配置项。无需填写密钥，不读取 PCB。</p>
+<button id="test">开始本机测试</button>
+<output id="result">请先启动本机测试服务。</output>
+<script>
+(()=>{
+/*PROBE*/
+const button=document.getElementById('test'), result=document.getElementById('result');
+const labels={preference:'普通配置',removed:'已清理配置',success:'模拟问答',unauthorized:'鉴权错误',
+    rate:'请求限流',unavailable:'服务不可用',malformed:'无效响应','no-cors':'无跨域许可',slow:'等待超时'};
+button.onclick=async()=>{
+    button.disabled=true;
+    result.textContent='正在检查本机接口…';
+    try {
+        const results=await runModelProbe((...args)=>eda.sys_ClientUrl.request(...args),18769,eda.sys_Storage);
+        const lines=Object.entries(results).map(([key,value])=>labels[key]+' · '+value);
+        if(results.success!=='ok') lines.push('请核对本机服务、外部交互权限或跨域限制。Pado 手动检查仍可使用。');
+        result.textContent=lines.join('\n');
+    } catch {
+        result.textContent='扩展接口暂不可用，仍可使用 Pado 手动检查。';
+    } finally {button.disabled=false;}
+};
+})();
+</script></body></html>

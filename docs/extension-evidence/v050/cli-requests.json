@@ -1,0 +1,65 @@
+[
+  {
+    "case": "success",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "unauthorized",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "rate",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "unavailable",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "malformed",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "no-cors",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  },
+  {
+    "case": "slow",
+    "method": "POST",
+    "origin": "loopback",
+    "encoding": "chunked",
+    "bearer": true,
+    "json": true,
+    "body": true
+  }
+]

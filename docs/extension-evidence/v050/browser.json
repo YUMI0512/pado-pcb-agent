@@ -1,0 +1,6 @@
+{
+  "denied": "普通配置 · roundtrip\n已清理配置 · true\n模拟问答 · blocked-or-network\n请核对本机服务、外部交互权限或跨域限制。Pado 手动检查仍可使用。",
+  "browser": "普通配置 · roundtrip\n已清理配置 · true\n模拟问答 · ok\n鉴权错误 · http-401\n请求限流 · http-429\n服务不可用 · http-503\n无效响应 · invalid\n无跨域许可 · blocked-or-network\n等待超时 · timeout",
+  "remaining": 0,
+  "enabled": true
+}

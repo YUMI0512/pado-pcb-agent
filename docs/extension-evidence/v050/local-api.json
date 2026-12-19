@@ -1,0 +1,60 @@
+{
+  "SYS_ClientUrl.request": {
+    "title": "发起即时请求",
+    "visibility": "public",
+    "remarks": "请注意，需要在被请求的站点上允许跨源资源共享（CORS），否则接口将始终返回错误结果。\n\n更多信息，请查阅 {@link https://developer.mozilla.org/docs/Web/HTTP/CORS | 跨源资源共享 (CORS) - MDN}。\n\n注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`",
+    "returns": {
+      "type": "Response",
+      "description": "Fetch 的返回结果"
+    },
+    "params": [
+      [
+        "url",
+        "string"
+      ],
+      [
+        "method",
+        "\"GET\" | \"POST\" | \"HEAD\" | \"PUT\" | \"DELETE\" | \"PATCH\""
+      ],
+      [
+        "data",
+        "string | Blob | FormData | URLSearchParams"
+      ],
+      [
+        "options",
+        "ISYS_ClientUrlRequestOptions"
+      ],
+      [
+        "succeedCallFn",
+        "(data: Response) => void | Promise<void>"
+      ]
+    ]
+  },
+  "SYS_Storage.setExtensionUserConfig": {
+    "title": "设置扩展用户配置",
+    "visibility": "public",
+    "remarks": "新建扩展用户配置也使用本接口，在设置时如果不存在将会自动新建\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+    "returns": {
+      "type": "boolean",
+      "description": "操作是否成功"
+    },
+    "params": [
+      [
+        "key",
+        "string"
+      ],
+      [
+        "value",
+        "any"
+      ]
+    ]
+  },
+  "SYS_Storage": [
+    "getExtensionAllUserConfigs",
+    "setExtensionAllUserConfigs",
+    "clearExtensionAllUserConfigs",
+    "getExtensionUserConfig",
+    "setExtensionUserConfig",
+    "deleteExtensionUserConfig"
+  ]
+}

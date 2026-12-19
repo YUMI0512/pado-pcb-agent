@@ -1,0 +1,19 @@
+{
+  "name": "pado-model-probe",
+  "uuid": "4509899b-841e-4167-bc89-68f1ba35cdb3",
+  "displayName": "Pado API Probe",
+  "description": "独立接口探测，仅向本机测试服务发送模拟请求",
+  "version": "0.5.0",
+  "publisher": "YUMI0512",
+  "engines": {"eda": "^4.1.0"},
+  "categories": "Other",
+  "keywords": ["PCB"],
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "pcb": [{"id":"pado_model_probe","title":"Pado API Probe","menuItems":[
+      {"id":"pado_test_model","title":"本机接口探测","registerFn":"openProbe"}
+    ]}]
+  }
+}
