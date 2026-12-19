@@ -36,8 +36,66 @@ article.current{border-color:#148867;box-shadow:inset 3px 0 #148867}
 #reserve{max-width:78px;padding:3px 6px;font-size:14px}
 .trial{align-items:flex-end;margin-top:8px}.trial input{margin-bottom:0}
 .risk{color:#973a0c;font-weight:600}
+
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{margin:0;display:flex;flex-direction:column;color:#172f40;font:13px/1.55 "Microsoft YaHei",sans-serif}
+header,#tabs,footer{background:white;padding:10px 15px;margin:0;flex:none}
+header svg{width:28px;height:28px}b{color:#152d39}b:before{display:none}
+#board{border-radius:20px;background:#e4f7ef;color:#086b57;padding:3px 9px;max-width:54%}
+#tabs{padding:0 12px;gap:4px;border-radius:0;border-bottom:1px solid #dce5e7}
+#tabs button{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 0;border-radius:0;border-bottom:3px solid transparent;font-weight:400}
+#tabs button[aria-pressed=true]{color:#007960;border-color:currentColor;font-weight:bold}
+#tabs svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+main{flex:1;min-height:0;overflow:auto;padding:12px 14px;scrollbar-width:thin}
+footer{border-top:1px solid #dce5e7}footer button{padding:9px 12px}#start,.send{background:#087761;color:white}
+details,#empty,#tip:not(:empty),article{border:1px solid #dae6e4;background:white;border-radius:13px;padding:12px;box-shadow:0 2px 5px #102d3706}
+summary{cursor:pointer;font-weight:700;font-size:14px}summary small{float:right;font-weight:400;color:#087761}
+details nav{margin:12px 0 8px}input,textarea{background:#f8fbfb;border-color:#d6e2e3}
+#limits input{padding:9px;font-weight:600}#notice:empty,#status:empty{display:none}
+#notice:not(:empty){padding:8px;background:white;border-radius:8px;margin:0 0 8px}
+#status:not(:empty){margin-top:10px}article.current{border-color:#f4ae66;box-shadow:none}
+.check{gap:10px;font-size:12px}.check span{overflow-wrap:anywhere}
+.metric{display:grid;grid-template-columns:repeat(3,1fr);padding:8px 0;background:#f5f8f9;border-radius:9px;margin:8px 0}
+.metric span{padding:0 10px;border-right:1px solid #dce6e7;overflow-wrap:anywhere}.metric span:last-child{border:0}
+.metric em{display:block;font:600 16px/1.5 Arial;color:#213849}.metric span:first-child em{color:#b54c0c}
+#result button,#configure{color:#066c57}.actions{gap:6px}#result button{padding:5px 8px}
+#target{font-weight:600;overflow-wrap:anywhere;color:#086b57;margin-bottom:8px}
+#empty p{color:#536870;margin:6px 0 12px}h3{margin:0}
+#tip:not(:empty){border-color:#b5e2d5;background:#f0faf7}#tip strong{color:#08634e}
+#tip textarea{margin-top:10px;background:white}#tip button{margin:5px 0}
+#tip .send{width:100%}#tip small{line-height:1.7}
+[data-page=chat] #tip>.plan,[data-page=plan] #tip>:not(.plan):not(.risk){display:none}
+.help{display:block;margin:12px 2px}#tip .space{margin:0 0 8px}
+@media(max-width:365px){#tabs svg{display:none}main{padding:8px}.trial{flex-wrap:wrap}.metric span{padding:0 4px}}
+
+article{position:relative}
+#result .locate{position:absolute;right:10px;top:9px}
+article>div:nth-child(2){padding-right:58px}
+.actions:empty{display:none}
+#settings:not([open]){padding:7px 11px}
+.check{padding:3px 0}
+article p{margin:1px 0}
+.metric{margin:3px 0;padding:5px 0}
 </style></head><body>
-<header><b>Pado</b><small id="board">请激活 PCB</small></header>
+<header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pado">
+  <rect width="64" height="64" rx="16" fill="#103b31"/>
+  <path d="M17 49V15h22a12 12 0 0 1 0 24H28l-11 10" stroke="#8bf2bb" fill="none" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M17 37l10-10h10" stroke="#8bf2bb" fill="none" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="38" cy="27" r="6" fill="#ffcd7d"/>
+  <circle cx="38" cy="27" r="2.5" fill="#103b31"/>
+  <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
+  <circle cx="17" cy="49" r="2" fill="#103b31"/>
+</svg>
+<b>Pado</b><small>0.4.1</small></div><small id="board">请激活 PCB</small></header>
+<nav id="tabs" aria-label="助手页面">
+<button data-page="check" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M6 10l3 3 5-6"/></svg>设计检查</button>
+<button data-page="chat" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M9 3Q9 10 2 11Q9 11 9 18Q10 11 16 11Q10 10 9 3M15 2v6m-3-3h6"/></svg>AI 助手</button>
+<button data-page="plan" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 4h6v12H2zM12 4h6v12h-6z"/></svg>方案预览</button></nav>
+<main id="view" data-page="check">
+<p id="notice" role="alert"></p>
+<section id="inspection">
+<details id="settings" open><summary>检查条件 <small id="modeName">手动 · 离线可用</small></summary>
 <nav><button id="manual" class="primary" aria-pressed="true">手动检查</button><button id="ai" aria-pressed="false">AI 需求</button></nav>
 <section id="limits">
 <div class="row"><label>最小线宽 · mil<input id="width" type="number" min="0.01" step="any" value="8"></label>
@@ -48,9 +106,16 @@ article.current{border-color:#148867;box-shadow:inset 3px 0 #148867}
 <span id="connection" role="status">双击 Start-Pado.cmd，输入本次配对码。</span>
 <label class="row">邻铜预留 · mil<input id="reserve" type="number" min="0.01" step="any" value="6"><small>仅用于空间试算</small></label>
 <small>AI 接收需求、测量与连接摘要、试移量、追问和上一轮问答。请勿输入敏感信息。</small></section>
-<div class="row" style="margin:9px 0"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></div>
-<p id="status" role="status"></p><p id="notice" role="alert"></p><div id="result"></div><div id="tip" aria-live="polite"></div>
-<small>仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
+</details>
+<p id="status" role="status"></p><div id="result"></div>
+<small class="help">仅检查支持的图元。定位会选中并缩放至走线，修改后请保存再复检。</small>
+</section>
+<section id="other" hidden>
+<div id="target"></div>
+<div id="empty"><h3 id="emptyTitle"></h3><p id="hint"></p><button id="configure">展开检查条件</button></div>
+<div id="tip" aria-live="polite"></div>
+</section></main>
+<footer class="row"><button id="start">检查当前 PCB</button><button id="again" disabled>原条件复检</button></footer>
 <script>
 (() => {
 /*PADO*/

@@ -14,6 +14,7 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
     page = Path(temp) / 'probe.html'
     with ZipFile(ROOT / 'outputs/pado.eext') as package:
         html = package.read('iframe/index.html').decode()
+        entry = package.read('dist/index.js').decode()
     records = ROOT / 'docs/bridge-evidence/v034'
     snapshots = [json.loads((records / (name+'.json')).read_bytes())['value']
                  for name in ('before', 'middle', 'after')]
@@ -48,12 +49,23 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
         },dmt_EditorControl:{zoomToSelectedPrimitives:async()=>true}};
         const action=async name=>[...document.querySelectorAll('article.current button')]
             .find(b=>b.textContent===name).onclick();
+        const tab=name=>document.querySelector('#tabs [data-page="'+name+'"]').click();
         const ask=async text=>{
+            tab('chat');
             el('tip').querySelector('textarea').value=text;
             await el('tip').querySelector('.send').onclick();
         };
         window.addEventListener('load',async()=>{
+            let options;
+            eda.sys_IFrame={openIFrame:async(...args)=>{options=args[4];}};
+            eda.sys_Window={getViewportSize:async()=>({width:1291,height:676})};
+            await edaEsbuildExportName.openPado();
+            if(options.x!==838 || options.y!==72 || options.minimizeStyle!=='collapsed') return;
+            delete eda.sys_Window;
+            await edaEsbuildExportName.openPado();
+            if('x' in options || 'y' in options) return;
             el('code').value='test';
+            tab('check');
             await el('start').onclick();
             if(!el('tip').textContent.includes('超时')) return;
             const summary=el('status').textContent;
@@ -96,6 +108,7 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                 if(req.action==='ask'){space=pad;return {answer:'stale-answer'};}
                 return advice.result;
             };
+            tab('check');
             await el('start').onclick();
             if(sent!==open.summary || !el('tip').textContent.includes('ΔY +8')
                 || !el('tip').textContent.includes('(245, -71) → (345, -71)')
@@ -115,8 +128,14 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
                 if(req.action==='ask'){changed=true;return reply.result;}
                 return sent.connections.trial?recommend.result:{why:'保持',how:'保存复检'};
             };
+            tab('check');
             await el('start').onclick();
             const tip=el('tip');
+            if(el('view').dataset.page!=='chat'||!tip.querySelector('.send').offsetWidth) return;
+            tab('check');
+            if(!el('result').querySelector('.metric').offsetWidth || el('settings').open) return;
+            await action('方案预览');
+            if(!tip.querySelector('.trial').offsetWidth||tip.querySelector('.send').offsetWidth) return;
             if(!tip.textContent.includes('R1.2') || !tip.textContent.includes('D1.1')) return;
             tip.querySelectorAll('.trial input')[1].value='-20';
             await tip.querySelector('.trial button').onclick();
@@ -165,7 +184,7 @@ with TemporaryDirectory(dir=ROOT / 'work', ignore_cleanup_errors=True) as temp:
             return Math.abs(copperGap(target,rotated)-3)<1e-6;
         }
     """.replace('FIXTURE', json.dumps(snapshots)).replace('SPACE_DATA', json.dumps(spaces)).replace('WIRE_DATA',json.dumps(wires))
-    html = html.replace('})();\n</script>',probe+'})();\n</script>')
+    html = html.replace('})();\n</script>',entry+'\n'+probe+'})();\n</script>')
     page.write_text(html.replace('</body>', """<script>
         const get=id=>document.getElementById(id);
         if(typeof get('start').onclick==='function' && typeof get('ping').onclick==='function'){

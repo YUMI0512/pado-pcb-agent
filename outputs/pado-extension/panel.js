@@ -17,6 +17,29 @@ function add(parent,tag,text) {
     parent.appendChild(node);
     return node;
 }
+function page(name) {
+    const view=el('view');
+    view.dataset.page=name;
+    for(const button of el('tabs').children)
+        button.setAttribute('aria-pressed',String(button.dataset.page===name));
+    el('inspection').hidden=name!=='check';
+    el('other').hidden=name==='check';
+    view.scrollTop=0;
+    const plan=name==='plan';
+    const item=active?.item;
+    const available=ai && active && (!plan || chats.get(active)?.space);
+    el('target').textContent=item?[item.net,item.primitiveId].filter(Boolean).join(' · '):'';
+    el('empty').hidden=!!available;
+
+    el('tip').hidden=!available;
+    el('emptyTitle').textContent=plan?'走线空间试算':'针对当前违规追问';
+    el('hint').textContent=!ai?'在检查条件中选择「AI 需求」，配对本机服务后发起检查。切换模式会清空当前结果。':
+        !active?'请先完成检查并选择违规图元。': '当前图元没有空间试算数据，请选择支持的违规走线。';
+    if(plan && chats.get(active)?.error) el('hint').textContent=chats.get(active).error;
+    el('start').textContent=name!=='check'?'返回设计检查':last?'重新检查':'检查当前 PCB';
+}
+for(const button of el('tabs').children) button.onclick=()=>page(button.dataset.page);
+el('configure').onclick=()=>{page('check');el('settings').open=true;};
 function reset(repeat=false) {
     if(!repeat) ownedId=null;
     active=null;
@@ -24,7 +47,7 @@ function reset(repeat=false) {
     chats.clear();
     if(!repeat) last=null;
     el('again').disabled=true;
-    el('result').after(el('tip'));
+    page('check');
     el('result').replaceChildren();
     el('tip').replaceChildren();
     el('notice').textContent='';
@@ -33,6 +56,7 @@ function reset(repeat=false) {
 function mode(enabled) {
     if(ai===enabled) return;
     ai=enabled;
+    el('modeName').textContent=enabled?'AI · 本机服务':'手动 · 离线可用';
     reset();
     el('limits').hidden=enabled;
     el('prompt').hidden=!enabled;
@@ -58,17 +82,21 @@ async function guard(task) {
         else if(!cards.size) statusText('待复检 · 请返回原图页重试','pending');
         el('notice').textContent=e.message||String(e);
     }
-    finally {busy=false;controls(false);el('again').disabled=!last;}
+    finally {
+        busy=false;
+        controls(false);
+        el('again').disabled=!last;
+        if(el('view').dataset.page!=='check') page(el('view').dataset.page);
+        if(el('notice').textContent && !el('notice').style.color) el('view').scrollTop=0;
+    }
 }
 function focusGroup(group,scroll=false) {
     if(active) cards.get(active).classList.remove('current');
     active=group;
     const card=cards.get(group);
     card.classList.add('current');
-    if(ai) {
-        card.after(el('tip'));
-        renderChat(group);
-    }
+    if(ai) renderChat(group);
+    page('check');
     if(scroll) card.scrollIntoView({block:'start'});
 }
 async function jump(group) {
@@ -102,21 +130,36 @@ function show(snapshot,previous,preferred) {
         const {x,y}=position.canvasMil;
         const name=({Line:'走线',Pad:'焊盘',Via:'过孔',Pour:'铺铜'})[primitiveType]||primitiveType;
         add(card,'strong',name+' '+(index+1)+' / '+groups.length+' · '+group.issues.length+' 项违规');
-        add(card,'div',primitiveType+' · '+primitiveId);
+        add(card,'div',(group.item.net || primitiveType)+' · '+primitiveId);
         add(card,'p','层 '+(layer??'—')+' · 画布 ('+x+', '+y+') mil');
-        for (const issue of group.issues) add(card,'p',labels[issue.type]+' '+issue.measuredMil+' mil，要求 ≥ '+issue.thresholdMil+' mil');
+        for(const issue of group.issues) {
+            add(card,'small',labels[issue.type]+' · mil');
+            const metric=add(card,'div','');
+            metric.className='metric';
+            const m=issue.measuredMil, t=issue.thresholdMil;
+            for(const [key,value] of [['实测值',m],['最小要求',t],['差值',Number((m-t).toFixed(6))]]){
+                const field=add(metric,'span',key);
+                add(field,'em',String(value));
+            }
+        }
         const actions=add(card,'div','');
         actions.className='actions';
         if(primitiveType==='Line') {
             const i=lineIndex++;
-            const link=(text,target)=>{add(actions,'button',text).onclick=()=>guard(()=>jump(target));};
+            const link=(text,target)=>{
+                const button=add(text==='定位'?card:actions,'button',text);
+                if(text==='定位') button.className='locate';
+                button.onclick=()=>guard(()=>jump(target));
+            };
             link('定位',group);
             if(i>0) link('上一条',lines[i-1]);
             if(i+1<lines.length) link('下一条',lines[i+1]);
         }
-        if(ai) add(actions,'button','追问').onclick=()=>guard(async()=>{
+        if(ai) for(const dest of primitiveType==='Line'?['chat','plan']:['chat'])
+            add(actions,'button',dest==='chat'?'追问':'方案预览').onclick=()=>guard(async()=>{
             await refreshSpace(snapshot,group);
             focusGroup(group,true);
+            page(dest);
         });
     }
     if(groups.length) focusGroup(groups.find(g=>g.item.primitiveId===preferred?.primitiveId &&
@@ -147,8 +190,16 @@ async function run(repeat) {
     statusText('正在读取 PCB…');
     const snapshot=await measure(ctx,rules);
     last=snapshot;
+    el('settings').open=snapshot.report.status==='pending';
     show(snapshot,previous,preferred);
-    if(ai && active) await advise(snapshot,active);
+    page('check');
+    if(ai && active) {
+        const savedStatus=el('status').textContent;
+        statusText('正在分析当前图元…');
+        await advise(snapshot,active);
+        statusText(savedStatus,snapshot.report.status);
+        page('chat');
+    }
 }
 function reserveMil() {
     const value=el('reserve').valueAsNumber;
@@ -265,13 +316,19 @@ function renderChat(group) {
     chats.set(group,chat);
     const {suggestion,previous}=chat;
     add(tip,'strong',(suggestion?.hintNote || (suggestion?'AI 建议':'追问'))+' · '+group.item.primitiveId);
-    if(chat.space) renderSpace(tip,chat.space,group);
+    if(chat.space) {
+        const plan=add(tip,'div','');
+        plan.className='plan';
+        renderSpace(plan,chat.space,group);
+        if(chat.space.links) trialControls(plan,group,chat.space);
+        add(plan,'small','仅显示局部几何试算，不写入 PCB。请在 AI 助手中查看分析。');
+    }
     if(suggestion) {
         if(suggestion.fallbackReason) add(tip,'div',suggestion.fallbackReason);
         add(tip,'p','为什么 · '+suggestion.why);
         add(tip,'p','怎么改 · '+suggestion.how);
     }
-    if(chat.error) add(tip,'p',chat.error);
+    if(chat.error) add(tip,'p',chat.error).className='risk';
     if(chat.error || suggestion?.hintNote)
         add(tip,'button','重新测量并重试建议').onclick=()=>guard(()=>run(true));
     if(previous) {
@@ -279,7 +336,7 @@ function renderChat(group) {
         add(tip,'p',previous.answer).className='answer';
         add(tip,'small','修改并保存后，请点「原条件复检」核对本次阈值。');
     }
-    if(chat.space?.links) trialControls(tip,group,chat.space);
+
     const input=add(tip,'textarea','');
     input.placeholder='例如，空间有限时该怎么调整？';
     input.setAttribute('aria-label','针对当前图元追问');
@@ -333,7 +390,7 @@ async function advise(snapshot,group,trial) {
 }
 el('manual').onclick=()=>mode(false);
 el('ai').onclick=()=>mode(true);
-el('start').onclick=()=>guard(()=>run(false));
+el('start').onclick=()=>el('view').dataset.page==='check'?guard(()=>run(false)):page('check');
 el('again').onclick=()=>guard(()=>run(true));
 el('ping').onclick=()=>guard(async()=>{
     connection('正在连接…');
