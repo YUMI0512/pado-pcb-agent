@@ -39,6 +39,7 @@ function leave(dest) {
 el('exitOverlay').onclick=()=>guard(()=>{});
 window.addEventListener('pagehide',()=>{
     closing=true;
+    clearCredentials();
     stopOverlay().catch(()=>{});
 });
 window.addEventListener('pageshow',()=>{closing=false;});
@@ -106,7 +107,7 @@ function page(name) {
 
     el('tip').hidden=!available;
     el('emptyTitle').textContent=plan?'走线空间试算':'针对当前违规追问';
-    el('hint').textContent=!ai && !plan?'在检查条件中选择「AI 需求」，配对本机服务后发起检查。切换模式会清空当前结果。':
+    el('hint').textContent=!ai && !plan?'在检查条件中选择「AI 需求」，配置 AI 服务后发起检查。切换模式会清空当前结果。':
         !active?'请先完成检查并选择违规图元。': '当前图元没有空间试算数据，请选择支持的违规走线。';
     if(plan && chats.get(active)?.error) el('hint').textContent=chats.get(active).error;
     el('start').textContent=name!=='check'?'返回设计检查':last?'重新检查':'检查当前 PCB';
@@ -144,7 +145,8 @@ function reset(repeat=false) {
 function mode(enabled) {
     if(ai===enabled) return;
     ai=enabled;
-    el('modeName').textContent=enabled?'AI · 本机服务':'手动 · 离线可用';
+    clearCredentials();
+    el('modeName').textContent=enabled?providerTitle():'手动 · 离线可用';
     reset();
     el('limits').hidden=enabled;
     el('prompt').hidden=!enabled;
@@ -161,7 +163,7 @@ function code() {
 async function guard(task) {
     if(busy) return;
     busy=true;
-    const controls=disabled=>document.querySelectorAll('button,input,textarea').forEach(c=>c.disabled=disabled);
+    const controls=disabled=>document.querySelectorAll('button,input,textarea,select').forEach(c=>c.disabled=disabled);
     controls(true);
     el('notice').textContent='';
     el('notice').removeAttribute('style');
@@ -324,8 +326,8 @@ async function run(repeat) {
         statusText('正在理解检查要求…');
         const text=el('request').value.trim();
         if(!text) throw Error('请输入检查要求。');
-        rules=(await job(code(),{action:'plan',text},wait)).rules;
-        connection('已连接本机 Pado 服务。');
+        rules=(await modelRequest({action:'plan',text})).rules;
+        connection(directAI()?'已通过 DeepSeek 解析条件。':'已连接本机 Pado 服务。');
     } else if(!rules) {
         rules=[];
         for(const [id,type] of [['width',WIDTH],['edge',EDGE]]) {
@@ -536,8 +538,8 @@ function renderChat(group) {
         try {
             await confirmSpace(last,group,chat.space);
             progress.textContent='正在回答「'+question+'」…';
-            const reply=await job(code(),{action:'ask',primitiveType:group.item.primitiveType,
-                issues:group.issues,space:chat.space?.summary,question,previous},wait);
+            const reply=await modelRequest({action:'ask',primitiveType:group.item.primitiveType,
+                issues:group.issues,space:chat.space?.summary,question,previous});
             await confirmSpace(last,group,chat.space);
             if(!reply.answer) throw Error('没有收到有效回答，请重试。');
             chat.previous={question,answer:reply.answer};
@@ -566,8 +568,8 @@ async function advise(snapshot,group,trial) {
         if(!ai) return renderChat(group);
         tip.textContent='正在分析当前图元…';
         if(space) renderSpace(tip,space,group);
-        const suggestion=await job(code(),{action:'advise',primitiveType:group.item.primitiveType,
-            issues:group.issues,space:space?.summary},wait);
+        const suggestion=await modelRequest({action:'advise',primitiveType:group.item.primitiveType,
+            issues:group.issues,space:space?.summary});
         await confirmSpace(snapshot,group,space);
         const chat=chats.get(group);
         delete chat.error;
@@ -586,10 +588,24 @@ el('again').onclick=()=>guard(()=>run(true));
 el('ping').onclick=()=>guard(async()=>{
     connection('正在连接…');
     try {
-        const result=await post(code(),{action:'ping'});
-        connection(result.ready?'已连接本机 Pado 服务。':'服务响应不完整。',!result.ready);
+        const result=await modelRequest({action:'ping'});
+        if(directAI()) connection(result.ready?'模型列表包含 deepseek-flash，未请求推理。':'未找到 deepseek-flash 模型。',!result.ready);
+        else connection(result.ready?'已连接本机 Pado 服务。':'服务响应不完整。',!result.ready);
     } catch(e) {connection(e.message,true);}
 });
+function providerTitle(){return directAI()?'AI · DeepSeek':'AI · 本机服务';}
+function clearCredentials(){
+    el('code').value=el('apiKey').value='';
+    connection(directAI()?'输入密钥后可测试连接，仅查询模型列表。':'双击 Start-Pado.cmd，输入本次配对码。');
+}
+el('provider').onchange=()=>{
+    clearCredentials();
+    reset();
+    el('modeName').textContent=providerTitle();
+    el('apiKey').hidden=el('directNote').hidden=!directAI();
+    el('code').hidden=directAI();
+};
+el('apiKey').oninput=()=>connection('请点击「测试连接」查询模型列表。');
 el('code').oninput=()=>connection('请点击「测试连接」确认配对码。');
 for(const id of ['request','width','edge','reserve']) el(id).oninput=()=>reset();
 context().then(ctx=>el('board').textContent=ctx.name).catch(e=>{if(!busy&&!last)statusText(e.message);});

@@ -1,0 +1,2 @@
+
+{"ok":true,"value":{"ping":{"ready":true},"rules":[{"type":"min_trace_width","thresholdMil":8}],"facts":{"primitiveType":"Line","issues":[{"type":"min_trace_width","measuredMil":6,"thresholdMil":8}],"space":{"state":"unknown"}},"advice":{"why":"低于下限","how":"核对间距后加宽"},"reply":{"answer":"保存后复检"}},"logs":[],"durationMs":37}

@@ -21,7 +21,8 @@ def core():
 
 if __name__ == '__main__':
     html = (ROOT / 'index.html').read_text(encoding='utf-8-sig')
-    body = core() + '\n' + (ROOT / 'panel.js').read_text(encoding='utf-8-sig')
+    body = core() + ''.join('\n' + (ROOT / name).read_text(encoding='utf-8-sig')
+                            for name in ('providers.js', 'panel.js'))
     assert html.count('/*PADO*/') == 1 and '</script' not in body.lower()
     with ZipFile(ROOT.parent / 'pado.eext', 'w') as z:
         for name, content in [('extension.json', (ROOT / 'extension.json').read_text(encoding='utf-8-sig')),

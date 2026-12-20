@@ -6,7 +6,7 @@ body{margin:12px 14px}header,.row,nav,.check{display:flex;align-items:center;gap
 header,.check{justify-content:space-between}header{margin-bottom:9px}
 b{color:#105641;font:700 21px Arial}b:before{content:"";display:inline-block;width:10px;height:10px;border:5px solid #148867;border-radius:50% 50% 50% 3px;margin-right:7px;vertical-align:-1px}
 small,#connection{font-size:12px;color:#526962}#board{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-button,input,textarea{font:inherit;color:inherit;border-radius:7px;border:1px solid #bfd2cb;background:white;padding:6px 9px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:7px;border:1px solid #bfd2cb;background:white;padding:6px 9px}
 button{cursor:pointer;white-space:nowrap;font-weight:bold}button:disabled{opacity:.48;cursor:default}
 button:hover:enabled{border-color:#107154;box-shadow:0 1px 3px #17342d20}
 :focus-visible{outline:2px solid #148867;outline-offset:1px}
@@ -110,7 +110,7 @@ article p{margin:1px 0}
   <circle cx="17" cy="49" r="5" fill="#8bf2bb"/>
   <circle cx="17" cy="49" r="2" fill="#103b31"/>
 </svg>
-<b>Pado</b><small>0.4.4</small></div><small id="board">请激活 PCB</small></header>
+<b>Pado</b><small>0.5.1</small></div><small id="board">请激活 PCB</small></header>
 <nav id="tabs" aria-label="助手页面">
 <button data-page="check" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M6 10l3 3 5-6"/></svg>设计检查</button>
 <button data-page="chat" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M9 3Q9 10 2 11Q9 11 9 18Q10 11 16 11Q10 10 9 3M15 2v6m-3-3h6"/></svg>AI 助手</button>
@@ -125,7 +125,9 @@ article p{margin:1px 0}
 <label>铜到板边 · mil<input id="edge" type="number" min="0.01" step="any" value="20"></label></div>
 <small>清空可跳过单项。手动检查无需联网。</small></section>
 <section hidden id="prompt"><textarea id="request" aria-label="检查要求" maxlength="500" rows="2">所有走线至少 8 mil，铜到板边至少 20 mil</textarea>
-<div class="row"><input id="code" type="password" autocomplete="off" placeholder="本机服务配对码"><button id="ping">测试连接</button></div>
+<label>AI 服务 <select id="provider"><option value="codex">Codex CLI · 本机服务</option><option value="deepseek">DeepSeek · 直连</option></select></label>
+<small id="directNote" hidden>发送至 api.deepseek.com，推理可能计费。密钥仅本窗口使用。</small>
+<div class="row"><input hidden id="apiKey" aria-label="DeepSeek API Key" type="password" autocomplete="off" spellcheck="false" placeholder="DeepSeek API Key"><input id="code" type="password" autocomplete="off" placeholder="本机服务配对码"><button id="ping">测试连接</button></div>
 <span id="connection" role="status">双击 Start-Pado.cmd，输入本次配对码。</span>
 <label class="row">邻铜预留 · mil<input id="reserve" type="number" min="0.01" step="any" value="6"><small>仅用于空间试算</small></label>
 <small>AI 接收需求、测量与连接摘要、试移量、追问和上一轮问答。请勿输入敏感信息。</small></section>
